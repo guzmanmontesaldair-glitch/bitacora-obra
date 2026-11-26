@@ -33,6 +33,8 @@ h1{font:800 clamp(21px,5vw,28px)/1.05 Archivo,sans-serif;margin:0}
 .net{font:500 13px 'Archivo Narrow',sans-serif;padding:4px 10px;border-radius:99px;background:#2e343b;white-space:nowrap}
 .net.off{background:var(--y);color:var(--yi)}
 #userBtn{min-height:36px;padding:0 12px;font-size:14px;background:#2e343b;color:#fff;border:1px solid #4a525b;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewSel{min-height:36px;padding:4px 8px;font-size:14px;background:#f5c400;color:#1d2126;border:0;width:auto;max-width:220px;font-weight:600}
+#viewBanner{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px}
 body.gated header,body.gated main,body.gated nav.bot,body.gated #fab{display:none!important}
 .bio{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;font-size:17px}.bio svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8}
 .lock{font-size:13px;color:var(--mut);white-space:nowrap}.owner{border:2px solid var(--y)}
@@ -188,11 +190,12 @@ dialog::backdrop{background:#0008}
   </div>
 </div>
 <header><div class="hrow"><h1>Bitácora de Obra</h1><div class="hr">
-  <button id="userBtn" aria-label="Cambiar de usuario"></button>
+  <select id="viewSel" hidden aria-label="Ver como"></select><button id="userBtn" aria-label="Cerrar sesión"></button>
   <button id="instBtn" class="sm" hidden style="background:#f5c400;color:#1d2126;border:0;min-height:32px">Instalar app</button>
   <span id="net" class="net">En línea</span></div></div></header>
 <main>
   <div class="proj" id="projBar" hidden><select id="projSel" aria-label="Proyecto"></select></div>
+  <div id="viewBanner" class="alert" hidden><span id="vbTxt"></span><button class="sm" id="vbBack">Volver a mi vista</button></div>
   <div id="projInfo" class="meta" style="margin:6px 0 12px"></div>
 
   <!-- HOY -->
@@ -516,12 +519,17 @@ try{dbp=new Promise((ok,ko)=>{const r=indexedDB.open('bitacora',1);r.onupgradene
 async function load(){try{const db=await dbp;return await new Promise(ok=>{const q=db.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function save(){try{const db=await dbp;db.transaction('kv','readwrite').objectStore('kv').put(S,'state')}catch(e){toast('No se pudo guardar en este dispositivo')}}
 const P=()=>S.projects.find(p=>p.id===S.cur);
-const ME=()=>S.users?.[S.cur]==='owner'&&S.owner?{id:'owner',nombre:S.owner.nombre,puesto:'owner'}:P()?.equipo.find(x=>x.id===S.users?.[S.cur]);
+let viewAs=null;try{viewAs=sessionStorage.getItem('bit_view')}catch(e){}
+const ownerSess=()=>S.users?.[S.cur]==='owner'&&!!S.owner;
+const viewP=()=>ownerSess()&&viewAs?P()?.equipo.find(x=>x.id===viewAs):null;
+const ME=()=>ownerSess()?(viewP()||{id:'owner',nombre:S.owner.nombre,puesto:'owner'}):P()?.equipo.find(x=>x.id===S.users?.[S.cur]);
+function setView(id){viewAs=id||null;try{id?sessionStorage.setItem('bit_view',id):sessionStorage.removeItem('bit_view')}catch(e){}
+  const me=ME();S.rol=me.puesto;navKey='hoy';resetReg();matTab=can('reqAut')?'aut':can('oc')?'apr':'oc';renderAll();go('hoy');toast(id?`Viendo como ${me.nombre} · ${ROLES[me.puesto]}`:'De vuelta en tu vista de administrador')}
 function quien(){return ME()?.nombre||ROLES[S.rol]||''}
 const ct=k=>{const x=P()?.equipo.find(e=>e.puesto===k);return x?{nombre:x.nombre,mail:x.mail||'',tel:x.tel||''}:{nombre:ROLES[k],mail:'',tel:''}};
 const iniciales=n=>String(n||'?').replace(/^(Ing|Arq|Lic|C|Sr|Sra)\.?\s+/i,'').split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
 function syncTeam(p){const r=p.equipo.filter(x=>x.puesto==='residente'||x.puesto==='encargado');p.resid=r.map(x=>x.nombre).join(', ');const m=p.equipo.find(x=>x.puesto==='maestro');p.maestro=m?.nombre||'';p.maestroTel=m?.tel||''}
-function log(tipo,txt,frente=''){const p=P();if(!p)return;p.log.unshift({t:nowS(),por:quien(),tipo,txt,frente});if(p.log.length>3000)p.log.length=3000}
+function log(tipo,txt,frente=''){const p=P();if(!p)return;const v=viewP();p.log.unshift({t:nowS(),por:v?`${S.owner.nombre} (como ${v.nombre})`:quien(),tipo,txt,frente});if(p.log.length>3000)p.log.length=3000}
 
 /* ================= compras ================= */
 const recib=m=>(m.entregas||[]).reduce((s,x)=>s+(+x.cant||0),0);
@@ -655,8 +663,11 @@ function buildNav(){const ks=ROLENAV[S.rol]||ROLENAV.residente,n=$('#nav');n.sty
   n.innerHTML=ks.map(k=>`<button role="tab" data-nk="${k}" aria-selected="${k===navKey}"><svg viewBox="0 0 24 24">${IC[NV[k][1]]}</svg>${NV[k][0]}<span class="badge" data-bd="${k}" hidden></span></button>`).join('')}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-nk]');if(!b)return;navKey=b.dataset.nk;go(...NV[navKey][2])};
 function renderTop(){const p=P(),me=ME();document.body.dataset.rol=S.rol;
-  $('#userBtn').textContent=me?`${me.nombre} · ${ROLES[me.puesto]}`:'Entrar';$('#userBtn').title='Cerrar sesión';buildNav();
-  $('#projBar').hidden=S.projects.length<2;
+  const own=ownerSess(),v=viewP();$('#viewSel').hidden=!own;
+  if(own){$('#viewSel').innerHTML=`<option value="">Mi vista · Administrador</option>`+Object.keys(PUESTOS).map(k=>{const ls=p.equipo.filter(x=>x.puesto===k);return ls.length?`<optgroup label="${esc(ROLES[k])}">${ls.map(x=>`<option value="${esc(x.id)}"${x.id===viewAs?' selected':''}>${esc(x.nombre)}</option>`).join('')}</optgroup>`:''}).join('')}
+  $('#viewBanner').hidden=!v;if(v)$('#vbTxt').textContent=`Estás viendo la app como ${v.nombre} (${ROLES[v.puesto]}). Lo que hagas queda registrado a tu nombre.`;
+  $('#userBtn').textContent=own?`${S.owner.nombre} · Salir`:me?`${me.nombre} · ${ROLES[me.puesto]}`:'Entrar';$('#userBtn').title='Cerrar sesión';buildNav();
+  $('#projBar').hidden=S.projects.length<2||!ownerSess();
   $('#projSel').innerHTML=S.projects.map(x=>`<option value="${esc(x.id)}"${x.id===S.cur?' selected':''}>${esc(x.nombre)}</option>`).join('');
   $('#projInfo').textContent=p?[p.nombre,p.ubic,p.cliente&&'Cliente: '+p.cliente].filter(Boolean).join(' · ')+(p.sample?' — datos de ejemplo':''):'';
   if(!can('nomina')&&!$('#o-no').hidden)setSeg('o','con')}
@@ -1160,8 +1171,9 @@ $('#prAdd').onclick=()=>{if(!can('provs'))return noPerm();const p=P(),k=$('#prSe
 $('#precios').onclick=e=>{const k=e.target.dataset.px;if(!k||!can('provs'))return;delete P().precios[k];save();renderAll()};
 $('#frAdd').onclick=()=>{if(!can('ajustes'))return;const v=$('#frNew').value.trim(),p=P();if(!v||p.frentes.includes(v))return;p.frentes.push(v);$('#frNew').value='';log('Bitácora',`Agregó el frente "${v}"`);save();renderAll()};
 $('#frs').onclick=e=>{const i=e.target.dataset.fx;if(i==null||!can('ajustes'))return;const p=P();if(p.frentes.length<2)return toast('Debe quedar al menos un frente');const v=p.frentes.splice(+i,1)[0];log('Bitácora',`Quitó el frente "${v}"`);save();renderAll()};
-$('#projSel').onchange=e=>{gObra=e.target.value;showGate();gObra=e.target.value;renderGate()};
-$('#projList').onclick=e=>{const id=e.target.dataset.pj;if(id){showGate();gObra=id;renderGate()}};
+function toObra(id){if(ownerSess()){S.users[id]='owner';S.cur=id;setSess(id,'owner');setView(null);save()}else{showGate();gObra=id;renderGate()}}
+$('#projSel').onchange=e=>toObra(e.target.value);
+$('#projList').onclick=e=>{const id=e.target.dataset.pj;if(id)toObra(id)};
 /* ================= carátula, equipo y asistente ================= */
 let gObra=null;
 function showGate(){endSess();gObra=S.cur;document.body.classList.add('gated');$('#gate').hidden=false;renderGate();scrollTo(0,0)}
@@ -1179,7 +1191,7 @@ $('#gOwner').onclick=async e=>{if(e.target.id!=='gOwnerGo')return;if(!await auth
 const SESS='bit_sess';let ownerOK=false;
 function setSess(pid,u){try{sessionStorage.setItem(SESS,JSON.stringify({pid,u}))}catch(e){}}
 function getSess(){try{return JSON.parse(sessionStorage.getItem(SESS)||'null')}catch(e){return null}}
-function endSess(){ownerOK=false;try{sessionStorage.removeItem(SESS)}catch(e){}}
+function endSess(){ownerOK=false;viewAs=null;try{sessionStorage.removeItem(SESS);sessionStorage.removeItem('bit_view')}catch(e){}}
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
@@ -1212,6 +1224,7 @@ $('#gSetup').onsubmit=async e=>{e.preventDefault();const n=$('#sNom').value.trim
 function login(pid,uidp){S.cur=pid;S.users[pid]=uidp;const me=ME();S.rol=me.puesto;if(uidp==='owner')ownerOK=true;setSess(pid,uidp);navKey='hoy';save();document.body.classList.remove('gated');$('#gate').hidden=true;resetReg();
   matTab=can('reqAut')?'aut':can('oc')?'apr':'oc';renderAll();go('hoy');toast(`Hola, ${me.nombre}`);
   let seen=false;try{seen=!!localStorage.getItem('bit_tour_v4')}catch(e){}if(!seen)setTimeout(tourStart,400)}
+$('#viewSel').onchange=e=>setView(e.target.value);$('#vbBack').onclick=()=>setView(null);
 $('#userBtn').onclick=showGate;$('#swUser').onclick=showGate;$('#logout2').onclick=showGate;
 $('#toProv').onclick=()=>go('prov');
 const meRec=()=>{const me=ME();return me?.id==='owner'?S.owner:me};
@@ -1229,8 +1242,8 @@ $('#team').onclick=async e=>{if(!can('ajustes'))return;const p=P(),d=e.target.da
   if(d.ta)personDlg(null,d.ta);
   if(d.te)personDlg(p.equipo.find(y=>y.id===d.te));
   if(d.tr){const x=p.equipo.find(y=>y.id===d.tr);if(await ask(`¿Restablecer el acceso de ${x.nombre}?`,'Se borran su PIN y sus huellas. La próxima vez que entre creará un PIN nuevo.',[],'Restablecer')){delete x.pin;delete x.pinDemo;x.creds=[];log('Bitácora',`Restableció el acceso de ${x.nombre}`);save();renderAll();toast('Acceso restablecido')}}
-  if(d.tq){const x=p.equipo.find(y=>y.id===d.tq);if(x.id===S.users[S.cur])return toast('No puedes quitarte a ti mismo');
-    if(await ask(`¿Quitar a ${x.nombre}?`,'Sus registros se conservan con su nombre.',[],'Quitar')){p.equipo=p.equipo.filter(y=>y!==x);syncTeam(p);log('Bitácora',`Quitó a ${x.nombre} del equipo`);save();renderAll()}}};
+  if(d.tq){const x=p.equipo.find(y=>y.id===d.tq);if(x.id===S.users[S.cur]||x.id===viewAs)return toast(x.id===viewAs?'Vuelve a tu vista antes de quitar a esta persona':'No puedes quitarte a ti mismo');
+    if(await ask(`¿Quitar a ${x.nombre}?`,'Sus registros se conservan con su nombre.',[],'Quitar')){if(x.id===viewAs)setView(null);p.equipo=p.equipo.filter(y=>y!==x);syncTeam(p);log('Bitácora',`Quitó a ${x.nombre} del equipo`);save();renderAll()}}};
 /* asistente de nueva obra */
 let wS=1;const WT=[['Datos de la obra','Lo básico para identificarla.'],['Equipo de obra','Quién participa. Puedes poner varios residentes, auxiliares o encargados. Los renglones sin nombre se ignoran.'],['Frentes de trabajo','Zonas o partes de la obra para ordenar registros, fotos, compras y asuntos.'],['Compras y cierres','Reglas de autorización. Todo se puede cambiar después en Ajustes.']];
 const puOpts=sel=>Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${k===sel?' selected':''}>${l}</option>`).join('');
