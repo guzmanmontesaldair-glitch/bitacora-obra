@@ -34,6 +34,9 @@ h1{font:800 clamp(21px,5vw,28px)/1.05 Archivo,sans-serif;margin:0}
 .net.off{background:var(--y);color:var(--yi)}
 #userBtn{min-height:36px;padding:0 12px;font-size:14px;background:#2e343b;color:#fff;border:1px solid #4a525b;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.gated header,body.gated main,body.gated nav.bot,body.gated #fab{display:none!important}
+.bio{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;font-size:17px}.bio svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8}
+.lock{font-size:13px;color:var(--mut);white-space:nowrap}.owner{border:2px solid var(--y)}
+.tgrp{margin-top:14px}.tgrp:first-child{margin-top:4px}.tgrp .fh{border-bottom:1px solid var(--line);padding-bottom:4px}
 #gate{max-width:640px;margin:auto;padding:max(24px,env(safe-area-inset-top)) max(4vw,16px) 40px}
 .gbrand{display:flex;gap:14px;align-items:center;background:#1d2126;color:#fff;border-radius:14px;padding:18px;border-bottom:6px solid var(--y);margin-bottom:14px}
 .gbrand h1{font-size:clamp(24px,6vw,32px)}.gbrand .meta{color:#c8cdd3;margin:2px 0 0}
@@ -169,8 +172,20 @@ dialog::backdrop{background:#0008}
 <body>
 <div id="gate" hidden>
   <div class="gbrand"><img src="icons/icon-192.png" alt="" width="56" height="56" style="border-radius:12px"><div><h1>Bitácora de Obra</h1><p class="meta">Control de obra en campo y oficina</p></div></div>
-  <div class="card"><div class="fh"><h2>Obra</h2><button class="sm pri" id="gNew">+ Nueva obra</button></div><div id="gObras"></div></div>
-  <div class="card"><h2>¿Quién eres?</h2><p class="note">Versión de prueba: entras sin contraseña. Cuando conectemos la nube, cada persona entrará con su correo.</p><div id="gPeople"></div></div>
+  <form class="card owner" id="gSetup" hidden>
+    <h2>Configura el acceso de administrador</h2>
+    <p class="note">Primera vez en este teléfono. El administrador controla todas las obras, crea obras nuevas y restablece accesos.</p>
+    <label for="sNom">Nombre</label><input id="sNom" value="Aldahir Guzmán" required autocomplete="name">
+    <label for="sPin">PIN de respaldo (4 a 8 dígitos)</label><input id="sPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required autocomplete="new-password">
+    <label for="sPin2">Repite el PIN</label><input id="sPin2" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required autocomplete="new-password">
+    <p class="note" id="sBioNote"></p>
+    <div class="row"><button type="submit" class="pri" id="sGo">Registrar huella y continuar</button></div>
+  </form>
+  <div id="gMain">
+    <div class="card owner" id="gOwner"></div>
+    <div class="card"><div class="fh"><h2>Obra</h2><button class="sm pri" id="gNew">+ Nueva obra</button></div><div id="gObras"></div></div>
+    <div class="card"><h2>¿Quién eres?</h2><p class="note" id="gNote"></p><div id="gPeople"></div></div>
+  </div>
 </div>
 <header><div class="hrow"><h1>Bitácora de Obra</h1><div class="hr">
   <button id="userBtn" aria-label="Cambiar de usuario"></button>
@@ -345,7 +360,7 @@ dialog::backdrop{background:#0008}
         <div class="row"><button class="pri" id="bPdf">Descargar PDF</button><button id="bCopy">Copiar resumen</button></div>
         <p class="note">Incluye folios con registros, fotos, material recibido, salidas, asuntos, notas aclaratorias y cierres. Los folios abiertos salen marcados como borrador.</p>
       </div>
-      <div class="card">
+      <div class="card" data-can="ajustes">
         <h2>Respaldo</h2>
         <p class="note">Todo se guarda en este dispositivo. Descarga un respaldo antes de borrar datos del navegador o cambiar de teléfono.</p>
         <div class="row"><button id="bBak">Descargar respaldo</button><button id="bImp">Restaurar respaldo</button><input id="iBak" type="file" accept="application/json" hidden></div>
@@ -366,12 +381,13 @@ dialog::backdrop{background:#0008}
         <p class="note">Requisiciones con importe estimado hasta este monto se autorizan solas. Sin precio de referencia siempre pasan al gerente.</p>
         <div class="row"><button class="pri" type="submit">Guardar ajustes</button></div>
       </fieldset></form>
-      <div class="card"><h2>Equipo de obra</h2><p class="note">Quién participa en esta obra. Cada persona entra desde la carátula y ve su propio panel.</p><div id="team"></div><div class="row" data-can="ajustes"><button class="sm" id="teamAdd">+ Persona</button></div></div>
+      <div class="card"><h2>Mi acceso</h2><div id="myAcc" class="meta"></div><div class="row"><button class="sm" id="myPin">Cambiar PIN</button><button class="sm" id="myBio">Registrar huella en este teléfono</button><button class="sm" id="logout2">Cerrar sesión</button></div></div>
+      <div class="card"><h2>Equipo de obra</h2><p class="note">Quién participa en esta obra, por cargo. Cada persona entra desde la carátula con su PIN o su huella.</p><div id="team"></div></div>
       <div class="card" data-can="provs"><h2>Proveedores y precios</h2><div class="row"><button class="sm" id="toProv">Abrir proveedores y precios</button></div></div>
       <div class="card"><h2>Frentes de trabajo</h2><p class="note">Zonas de la obra para ordenar registros, fotos, compras y asuntos.</p><div id="frs"></div>
         <div class="row" data-can="ajustes"><input id="frNew" placeholder="Ej. Losa nivel 2" style="flex:1 1 180px"><button id="frAdd" class="sm">Agregar</button></div></div>
-      <div class="card"><h2>Obras</h2><div id="projList"></div><div class="row"><button class="sm" id="newProj">+ Nueva obra</button><button id="delProj" class="sm del" data-can="ajustes">Eliminar esta obra</button></div></div>
-      <div class="card"><h2>Pantalla y ayuda</h2><div class="row"><button id="swUser">Cambiar de usuario</button><button id="hcBtn" aria-pressed="false">Modo sol (alto contraste)</button><button id="tourBtn">Ver recorrido guiado</button></div></div>
+      <div class="card"><h2>Obras</h2><div id="projList"></div><div class="row" data-can="owner"><button class="sm" id="newProj">+ Nueva obra</button><button id="delProj" class="sm del">Eliminar esta obra</button></div></div>
+      <div class="card"><h2>Pantalla y ayuda</h2><div class="row"><button id="swUser">Cerrar sesión</button><button id="hcBtn" aria-pressed="false">Modo sol (alto contraste)</button><button id="tourBtn">Ver recorrido guiado</button></div></div>
     </div>
   </section>
 </main>
@@ -380,6 +396,14 @@ dialog::backdrop{background:#0008}
 
 <nav class="bot" role="tablist" aria-label="Secciones" id="nav"></nav>
 
+<dialog id="authDlg" style="width:min(400px,94vw)"><form id="authF">
+  <div class="person" style="border:0;padding:0;margin:0"><span class="av" id="aAv"></span><span><strong id="aNom"></strong><span class="meta" id="aPu" style="display:block"></span></span><span></span></div>
+  <p class="note" id="aMsg"></p>
+  <button type="button" class="pri bio" id="aBio" hidden><svg viewBox="0 0 24 24"><path d="M12 11v3a6 6 0 0 1-1.5 4M8.5 8.5A5 5 0 0 1 17 12v2M7 12a5 5 0 0 1 .3-1.7M4.5 9A8 8 0 0 1 19.6 9.5M20 13v1a8 8 0 0 1-.7 3.3M12 7a5 5 0 0 0-1 .1M8 16.5a8 8 0 0 0 .6-2.5V12M15 17.5a10 10 0 0 0 .8-2.5"/></svg>Entrar con huella</button>
+  <label for="aPin" id="aPinL">PIN</label><input id="aPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="current-password">
+  <div id="aNewBox" hidden><label for="aPin2">Repite el PIN</label><input id="aPin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
+  <div class="row"><button type="submit" class="pri" id="aOk">Entrar</button><button type="button" id="aCancel">Cancelar</button></div>
+</form></dialog>
 <dialog id="wiz" style="width:min(560px,96vw)"><form id="wizF">
   <div class="fn" id="wStep"></div><h2 id="wTit"></h2><p class="note" id="wHelp"></p>
   <div data-ws="1"><div class="grid"><div style="grid-column:1/-1"><label for="wNom">Nombre de la obra</label><input id="wNom" placeholder="Ej. Nave industrial Apodaca"></div>
@@ -475,14 +499,14 @@ const PUESTOS={residente:['Residente','Registra la bitácora, pide y recibe mate
  encargado:['Encargado de obra','Registra la bitácora y cierra folios'],maestro:['Maestro de obra','Pasa lista, captura destajos y reporta problemas'],
  gerente:['Gerente de proyecto','Autoriza compras y cierres, ve costos y administra la obra'],compras:['Compras','Órdenes de compra, proveedores y precios'],
  almacen:['Almacén','Recibe material, existencias, salidas y herramienta'],admin:['Administración','Costos y reporte para nómina']};
-const ROLES=Object.fromEntries(Object.entries(PUESTOS).map(([k,v])=>[k,v[0]]));
+const ROLES={...Object.fromEntries(Object.entries(PUESTOS).map(([k,v])=>[k,v[0]])),owner:'Administrador'};
 const CAMPO=['residente','auxiliar','encargado'];
 const CAN={reg:CAMPO,cierreSol:['residente'],cierreDir:['encargado'],cierreAut:['gerente'],reabrir:['gerente'],reqCrear:[...CAMPO,'almacen','gerente'],reqAut:['gerente'],
  oc:['compras','gerente'],recibir:['almacen',...CAMPO],salida:['almacen',...CAMPO],asuGest:['gerente'],obra:['residente','encargado','gerente'],recursos:[...CAMPO,'almacen','gerente'],
  cuadrilla:['residente','encargado','maestro','gerente'],nomina:['admin','gerente'],costos:['gerente','compras','admin'],ajustes:['gerente'],provs:['gerente','compras'],
- noAjustes:['residente','auxiliar','encargado','maestro','compras','almacen','admin']};
-const can=a=>(CAN[a]||[]).includes(S.rol);
-$('#canCss').textContent=Object.entries(CAN).map(([a,rs])=>`body${rs.map(r=>`:not([data-rol="${r}"])`).join('')} [data-can~="${a}"]{display:none!important}`).join('\n');
+ noAjustes:['residente','auxiliar','encargado','maestro','compras','almacen','admin'],owner:[]};
+const can=a=>S.rol==='owner'?a!=='noAjustes':(CAN[a]||[]).includes(S.rol);
+$('#canCss').textContent=Object.entries(CAN).map(([a,rs])=>`body${(a==='noAjustes'?rs:[...rs,'owner']).map(r=>`:not([data-rol="${r}"])`).join('')} [data-can~="${a}"]{display:none!important}`).join('\n');
 const noPerm=()=>toast('Tu papel no permite esta acción');
 
 /* ================= estado ================= */
@@ -492,7 +516,7 @@ try{dbp=new Promise((ok,ko)=>{const r=indexedDB.open('bitacora',1);r.onupgradene
 async function load(){try{const db=await dbp;return await new Promise(ok=>{const q=db.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function save(){try{const db=await dbp;db.transaction('kv','readwrite').objectStore('kv').put(S,'state')}catch(e){toast('No se pudo guardar en este dispositivo')}}
 const P=()=>S.projects.find(p=>p.id===S.cur);
-const ME=()=>P()?.equipo.find(x=>x.id===S.users?.[S.cur]);
+const ME=()=>S.users?.[S.cur]==='owner'&&S.owner?{id:'owner',nombre:S.owner.nombre,puesto:'owner'}:P()?.equipo.find(x=>x.id===S.users?.[S.cur]);
 function quien(){return ME()?.nombre||ROLES[S.rol]||''}
 const ct=k=>{const x=P()?.equipo.find(e=>e.puesto===k);return x?{nombre:x.nombre,mail:x.mail||'',tel:x.tel||''}:{nombre:ROLES[k],mail:'',tel:''}};
 const iniciales=n=>String(n||'?').replace(/^(Ing|Arq|Lic|C|Sr|Sra)\.?\s+/i,'').split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
@@ -541,9 +565,9 @@ function seed(){
   const p={id:uid(),v:4,nombre:'Casa habitación Lomas (ejemplo)',ubic:'Monterrey, N.L.',resid:res,sample:true,maestro:'Juan Pérez',maestroTel:'',
    cfg:{cierre:'solicitud',limite:5000},frentes:['Cimentación eje A-C','Planta baja','Losa nivel 1','Almacén'],
    cliente:'Familia Garza (ejemplo)',
-   equipo:[{id:'u1',nombre:res,puesto:'residente',mail:'lnava@constructora.ejemplo',tel:''},{id:'u2',nombre:'Arq. Sofía Treviño',puesto:'auxiliar',mail:'',tel:''},{id:'u3',nombre:'Ing. Marco Salinas',puesto:'encargado',mail:'',tel:''},
-     {id:'u4',nombre:'Juan Pérez',puesto:'maestro',mail:'',tel:'81 1234 5678'},{id:'u5',nombre:ger,puesto:'gerente',mail:'gerencia@constructora.ejemplo',tel:''},{id:'u6',nombre:'Carlos Méndez',puesto:'compras',mail:'compras@constructora.ejemplo',tel:''},
-     {id:'u7',nombre:'Rosa Garza',puesto:'almacen',mail:'almacen@constructora.ejemplo',tel:''},{id:'u8',nombre:'Laura Ibarra',puesto:'admin',mail:'admin@constructora.ejemplo',tel:''}],
+   equipo:[{id:'u1',nombre:res,puesto:'residente',mail:'lnava@constructora.ejemplo',tel:'',pinDemo:1},{id:'u2',nombre:'Arq. Sofía Treviño',puesto:'auxiliar',mail:'',tel:'',pinDemo:1},{id:'u3',nombre:'Ing. Marco Salinas',puesto:'encargado',mail:'',tel:'',pinDemo:1},
+     {id:'u4',nombre:'Juan Pérez',puesto:'maestro',mail:'',tel:'81 1234 5678',pinDemo:1},{id:'u5',nombre:ger,puesto:'gerente',mail:'gerencia@constructora.ejemplo',tel:'',pinDemo:1},{id:'u6',nombre:'Carlos Méndez',puesto:'compras',mail:'compras@constructora.ejemplo',tel:'',pinDemo:1},
+     {id:'u7',nombre:'Rosa Garza',puesto:'almacen',mail:'almacen@constructora.ejemplo',tel:'',pinDemo:1},{id:'u8',nombre:'Laura Ibarra',puesto:'admin',mail:'admin@constructora.ejemplo',tel:'',pinDemo:1}],
    provs,precios:{'Cemento gris CPC 30R (50 kg)|bultos':265,"Concreto f'c=250 kg/cm²|m³":2450,'Varilla #3 (3/8")|pzas':145,'Arena|volteos de 7 m³':2300,'Block hueco 15x20x40|pzas':14,'Malla electrosoldada 6x6-10/10|rollos':2850,'Alambre recocido cal. 18|kg':38},preciosEj:true,
    ocs:[O1,O2,O3,O4],
    entries:[
@@ -625,13 +649,13 @@ const NV={hoy:['Inicio','home',['hoy']],bit:['Bitácora','doc',['bit','cap']],ma
  cuad:['Cuadrilla','ppl',['obra','cu']],comprar:['Por comprar','cart',['mat','req','apr']],ordenes:['Órdenes','rec',['mat','req','oc']],prov:['Proveedores','store',['prov']],
  recibir:['Recibir','inb',['mat','req','oc']],exist:['Existencias','box',['mat','inv']],herr:['Herramienta','tool',['obra','he']],costos:['Costos','coin',['mat','req','rec']],nomina:['Nómina','ppl',['obra','no']]};
 const ROLENAV={residente:['hoy','bit','mat','asu','obra','mas'],auxiliar:['hoy','bit','mat','asu','obra','mas'],encargado:['hoy','bit','mat','asu','obra','mas'],maestro:['hoy','cuad','bit','asu','mas'],
- gerente:['hoy','bit','compras','asu','obra','mas'],compras:['hoy','comprar','ordenes','prov','asu','mas'],almacen:['hoy','recibir','exist','herr','asu','mas'],admin:['hoy','costos','nomina','prov','mas']};
+ gerente:['hoy','bit','compras','asu','obra','mas'],owner:['hoy','bit','compras','asu','obra','mas'],compras:['hoy','comprar','ordenes','prov','asu','mas'],almacen:['hoy','recibir','exist','herr','asu','mas'],admin:['hoy','costos','nomina','prov','mas']};
 let navKey='hoy';
 function buildNav(){const ks=ROLENAV[S.rol]||ROLENAV.residente,n=$('#nav');n.style.setProperty('--n',ks.length);
   n.innerHTML=ks.map(k=>`<button role="tab" data-nk="${k}" aria-selected="${k===navKey}"><svg viewBox="0 0 24 24">${IC[NV[k][1]]}</svg>${NV[k][0]}<span class="badge" data-bd="${k}" hidden></span></button>`).join('')}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-nk]');if(!b)return;navKey=b.dataset.nk;go(...NV[navKey][2])};
 function renderTop(){const p=P(),me=ME();document.body.dataset.rol=S.rol;
-  $('#userBtn').textContent=me?`${me.nombre} · ${ROLES[me.puesto]}`:'Elegir usuario';buildNav();
+  $('#userBtn').textContent=me?`${me.nombre} · ${ROLES[me.puesto]}`:'Entrar';$('#userBtn').title='Cerrar sesión';buildNav();
   $('#projBar').hidden=S.projects.length<2;
   $('#projSel').innerHTML=S.projects.map(x=>`<option value="${esc(x.id)}"${x.id===S.cur?' selected':''}>${esc(x.nombre)}</option>`).join('');
   $('#projInfo').textContent=p?[p.nombre,p.ubic,p.cliente&&'Cliente: '+p.cliente].filter(Boolean).join(' · ')+(p.sample?' — datos de ejemplo':''):'';
@@ -644,7 +668,7 @@ function badges(){const p=P(),t=today();const n={hoy:attn(p).filter(x=>x.lvl==='
   $$('#nav [data-bd]').forEach(b=>{const v=n[b.dataset.bd]||0;b.hidden=!v;b.textContent=v>9?'9+':v})}
 
 /* ================= HOY ================= */
-function attn(p){const t=today(),A=[],e=F(t),R=S.rol;
+function attn(p){const t=today(),A=[],e=F(t),R=S.rol==='owner'?'gerente':S.rol;
   const add=(roles,it)=>{if(roles==='*'||roles.includes(R))A.push(it)};
   const closeBtn=x=>can('cierreAut')||can('cierreDir')||(can('cierreSol')&&p.cfg.cierre==='directo')?[['Cerrar','close:'+x.id]]:can('cierreSol')?[['Solicitar cierre','req:'+x.id]]:null;
   p.entries.filter(x=>x.solicitud).forEach(x=>{add(['gerente'],{lvl:'hi',txt:`Solicitud de cierre · Folio #${x.num}`,sub:`De ${x.solicitud.por} · ${fmtT(x.solicitud.hora)}`,btn:[['Autorizar','auth:'+x.id],['Rechazar','rejc:'+x.id]],go:['bit','cap']});
@@ -681,7 +705,7 @@ function renderHoy(){const p=P(),t=today(),e=F(t);
     compras:[[cnt('apr'),'Requisiciones por comprar',['mat','req','apr'],cnt('apr')>0],[ocAb.length,'Órdenes abiertas',['mat','req','oc']],[late,'Órdenes atrasadas',['mat','req','oc'],late>0]],
     almacen:[[hoyOC,'Órdenes que llegan hoy',['mat','req','oc']],[late,'Órdenes atrasadas',['mat','req','oc'],late>0],[stock(p).filter(x=>x.rec-x.usa>0).length,'Materiales en existencia',['mat','inv']]],
     admin:[[money0(comp),'Comprometido en órdenes',['mat','req']],[money0(recv),'Recibido en obra',['mat','req']],[money0(nom),'Nómina estimada semana',['obra','no']]]};
-  const st=ST[CAMPO.includes(S.rol)?'campo':S.rol];stats.list=st;
+  const st=ST[CAMPO.includes(S.rol)?'campo':S.rol==='owner'?'gerente':S.rol];stats.list=st;
   $('#stats').innerHTML=st.map(([n,l,,w],i)=>`<button class="stat${w?' warn':''}" data-si="${i}"><b>${n}</b><span>${l}</span></button>`).join('');
   const A=attn(p);$('#attnN').textContent=A.length||'';
   $('#attn').innerHTML=A.length?A.map((a,i)=>`<div class="att" data-ai="${i}"><i class="${a.lvl==='hi'?'hi':a.lvl==='lo'?'lo':''}"></i><div><strong>${esc(a.txt)}</strong>${a.sub?`<div class="meta">${esc(a.sub)}</div>`:''}</div>
@@ -858,7 +882,11 @@ function renderHist(){const p=P();$('#hF').innerHTML=['',...HT].map(t=>`<button 
 const CTS=[['gerente','Gerente de proyecto'],['compras','Compras'],['almacen','Almacén'],['admin','Administración']];
 function renderAj(){const p=P();$('#ajFs').disabled=!can('ajustes');
   if(!$('#fAj').contains(document.activeElement)){$('#ajNom').value=p.nombre;$('#ajUbic').value=p.ubic||'';$('#ajCli').value=p.cliente||'';$('#ajCie').value=p.cfg.cierre;$('#ajLim').value=p.cfg.limite}
-  $('#team').innerHTML=Object.keys(PUESTOS).flatMap(k=>p.equipo.filter(x=>x.puesto===k)).map(x=>`<div class="mrow" style="grid-template-columns:40px minmax(0,1fr) auto"><span class="av">${esc(iniciales(x.nombre))}</span><div><strong>${esc(x.nombre)}</strong>${x.id===S.users[S.cur]?' <span class="st s">Tú</span>':''}<div class="meta">${esc(ROLES[x.puesto])}${x.mail?' · '+esc(x.mail):''}${x.tel?' · '+esc(x.tel):''}</div></div><div class="row" style="margin:0" data-can="ajustes"><button class="sm" data-te="${esc(x.id)}">Editar</button><button class="sm del" data-tq="${esc(x.id)}" aria-label="Quitar">✕</button></div></div>`).join('')||'<div class="empty">Sin personas.</div>';
+  const PL={residente:'Residentes',auxiliar:'Auxiliares de residente',encargado:'Encargados de obra',maestro:'Maestros de obra',gerente:'Gerentes de proyecto',compras:'Compras',almacen:'Almacén',admin:'Administración'};
+  $('#team').innerHTML=Object.keys(PUESTOS).map(k=>{const ls=p.equipo.filter(x=>x.puesto===k);return`<div class="tgrp"><div class="fh"><span class="lbl">${PL[k]} (${ls.length})</span><button class="sm" data-can="ajustes" data-ta="${k}">+ Agregar</button></div>
+    ${ls.map(x=>`<div class="mrow" style="grid-template-columns:40px minmax(0,1fr) auto"><span class="av">${esc(iniciales(x.nombre))}</span><div><strong>${esc(x.nombre)}</strong>${x.id===S.users[S.cur]?' <span class="st s">Tú</span>':''}<div class="meta">${[x.mail,x.tel].filter(Boolean).map(esc).join(' · ')}${x.mail||x.tel?' · ':''}Acceso: ${x.pin?'PIN propio':x.pinDemo?'PIN de ejemplo':'sin PIN (lo crea al entrar)'}${x.creds?.length?' + huella':''}</div></div>
+    <div class="row" style="margin:0" data-can="ajustes"><button class="sm" data-te="${esc(x.id)}">Editar</button><button class="sm" data-tr="${esc(x.id)}" title="Restablecer acceso">PIN</button><button class="sm del" data-tq="${esc(x.id)}" aria-label="Quitar">✕</button></div></div>`).join('')||'<div class="note" style="padding:6px 0">Nadie con este cargo.</div>'}</div>`}).join('');
+  const me=ME();$('#myAcc').textContent=me?`${me.nombre} · ${ROLES[me.puesto]} · acceso con ${(me.id==='owner'?S.owner.creds:me.creds)?.length?'huella y PIN':'PIN'}`:'';
   $('#provs').innerHTML=p.provs.length?p.provs.map(v=>`<div class="mrow" style="grid-template-columns:minmax(0,1fr) auto"><div><strong>${esc(v.nombre)}</strong><div class="meta">${esc([v.contacto,v.mail,v.tel].filter(Boolean).join(' · ')||'Sin datos de contacto')}</div></div><div class="row" style="margin:0" data-can="provs"><button class="sm" data-pe="${esc(v.id)}">Editar</button></div></div>`).join(''):'<div class="empty">Sin proveedores.</div>';
   const pr=Object.entries(p.precios);
   $('#precios').innerHTML=pr.length?`<table><tbody>${pr.sort().map(([k,v])=>{const[n,u]=k.split('|');return`<tr><td>${esc(n)}</td><td class="num">${money(v)} / ${esc(u)}</td><td style="width:40px"><button class="sm del" data-can="provs" data-px="${esc(k)}" aria-label="Quitar precio">✕</button></td></tr>`}).join('')}</tbody></table>${p.preciosEj?'<p class="note">Precios de ejemplo, no son de mercado.</p>':''}`:'<div class="empty">Sin precios. Compras los agrega aquí.</div>';
@@ -1136,24 +1164,71 @@ $('#projSel').onchange=e=>{gObra=e.target.value;showGate();gObra=e.target.value;
 $('#projList').onclick=e=>{const id=e.target.dataset.pj;if(id){showGate();gObra=id;renderGate()}};
 /* ================= carátula, equipo y asistente ================= */
 let gObra=null;
-function showGate(){gObra=S.cur;document.body.classList.add('gated');$('#gate').hidden=false;renderGate();scrollTo(0,0)}
-function renderGate(){const p=S.projects.find(x=>x.id===gObra)||S.projects[0];gObra=p?.id;
+function showGate(){endSess();gObra=S.cur;document.body.classList.add('gated');$('#gate').hidden=false;renderGate();scrollTo(0,0)}
+function renderGate(){$('#gSetup').hidden=!!S.owner;$('#gMain').hidden=!S.owner;
+  if(!S.owner){bioOk().then(ok=>{$('#sBioNote').textContent=ok?'Al continuar, el teléfono te pedirá tu huella para registrarla. El PIN sirve si la huella falla.':'Este teléfono o navegador no permite huella aquí: entrarás con PIN. Podrás registrarla después desde Ajustes.';$('#sGo').textContent=ok?'Registrar huella y continuar':'Continuar con PIN'});return}
+  $('#gOwner').innerHTML=`<div class="person" style="border:0;padding:0;margin:0"><span class="av">${esc(iniciales(S.owner.nombre))}</span><span><strong>${esc(S.owner.nombre)}</strong><span class="meta" style="display:block">Administrador de la plataforma · ${S.owner.creds?.length?'huella y PIN':'PIN'}</span></span><button class="pri sm" id="gOwnerGo">Entrar</button></div>`;
+  const p=S.projects.find(x=>x.id===gObra)||S.projects[0];gObra=p?.id;
+  $('#gNote').textContent=p?.sample?'Obra de ejemplo: el PIN de todas las personas es 1234.':'Cada persona entra con su PIN o su huella. Si es su primer acceso, crea su PIN.';
   $('#gObras').innerHTML=S.projects.length?S.projects.map(x=>`<button class="obra" data-go2="${esc(x.id)}" aria-pressed="${x.id===gObra}"><strong>${esc(x.nombre)}</strong><div class="meta">${esc([x.ubic,x.cliente].filter(Boolean).join(' · '))}</div></button>`).join(''):'<div class="empty">No hay obras. Crea la primera con <b>+ Nueva obra</b>.</div>';
-  $('#gPeople').innerHTML=p?Object.keys(PUESTOS).map(k=>{const ls=p.equipo.filter(x=>x.puesto===k);return ls.length?`<div class="pgrp"><div class="lbl">${esc(ROLES[k])} · ${esc(PUESTOS[k][1])}</div>${ls.map(x=>`<button class="person" data-pu="${esc(x.id)}"><span class="av">${esc(iniciales(x.nombre))}</span><span><strong>${esc(x.nombre)}</strong><span class="meta" style="display:block">${esc(ROLES[x.puesto])}</span></span><span class="meta">Entrar ›</span></button>`).join('')}</div>`:''}).join('')||'<div class="empty">Esta obra no tiene equipo.</div>':''}
+  $('#gPeople').innerHTML=p?Object.keys(PUESTOS).map(k=>{const ls=p.equipo.filter(x=>x.puesto===k);return ls.length?`<div class="pgrp"><div class="lbl">${esc(ROLES[k])} · ${esc(PUESTOS[k][1])}</div>${ls.map(x=>`<button class="person" data-pu="${esc(x.id)}"><span class="av">${esc(iniciales(x.nombre))}</span><span><strong>${esc(x.nombre)}</strong><span class="meta" style="display:block">${esc(ROLES[x.puesto])}</span></span><span class="lock">${x.creds?.length?'Huella · ':''}${x.pin||x.pinDemo?'PIN ›':'Crear PIN ›'}</span></button>`).join('')}</div>`:''}).join('')||'<div class="empty">Esta obra no tiene equipo.</div>':''}
 $('#gObras').onclick=e=>{const b=e.target.closest('[data-go2]');if(b){gObra=b.dataset.go2;renderGate()}};
-$('#gPeople').onclick=e=>{const b=e.target.closest('[data-pu]');if(b)login(gObra,b.dataset.pu)};
-function login(pid,uidp){S.cur=pid;S.users[pid]=uidp;const me=ME();S.rol=me.puesto;navKey='hoy';save();document.body.classList.remove('gated');$('#gate').hidden=true;resetReg();
+$('#gPeople').onclick=async e=>{const b=e.target.closest('[data-pu]');if(!b)return;const p=S.projects.find(x=>x.id===gObra),x=p.equipo.find(y=>y.id===b.dataset.pu);if(await authenticate(x))login(gObra,x.id)};
+$('#gOwner').onclick=async e=>{if(e.target.id!=='gOwnerGo')return;if(!await authenticate('owner'))return;if(!S.projects.length){ownerOK=true;wizStart();return}login(gObra,'owner')};
+/* ================= accesos: PIN y huella ================= */
+const SESS='bit_sess';let ownerOK=false;
+function setSess(pid,u){try{sessionStorage.setItem(SESS,JSON.stringify({pid,u}))}catch(e){}}
+function getSess(){try{return JSON.parse(sessionStorage.getItem(SESS)||'null')}catch(e){return null}}
+function endSess(){ownerOK=false;try{sessionStorage.removeItem(SESS)}catch(e){}}
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+async function sha(t){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function mkPin(pin){const salt=b64(rnd(12));return{salt,hash:await sha(salt+':'+pin)}}
+async function okPin(x,pin){if(x.pinDemo&&!x.pin)return pin==='1234';return !!x.pin&&await sha(x.pin.salt+':'+pin)===x.pin.hash}
+async function bioOk(){try{return !!(window.PublicKeyCredential&&window.isSecureContext&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+async function bioCreate(name){const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Bitácora de Obra'},user:{id:rnd(16),name,displayName:name},
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});return b64(c.rawId)}
+async function bioGet(ids){const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:ids.map(id=>({type:'public-key',id:ub64(id),transports:['internal']})),userVerification:'required',timeout:60000}});return !!a}
+let fails=0,lockUntil=0;
+function authenticate(who){return new Promise(async res=>{const own=who==='owner',x=own?S.owner:who,nuevo=!own&&!x.pin&&!x.pinDemo,d=$('#authDlg');let done=false;
+  const fin=v=>{if(done)return;done=true;d.close();res(v)};
+  $('#aAv').textContent=iniciales(x.nombre);$('#aNom').textContent=x.nombre;$('#aPu').textContent=own?'Administrador de la plataforma':ROLES[x.puesto];
+  $('#aNewBox').hidden=!nuevo;$('#aPinL').textContent=nuevo?'Crea tu PIN (4 a 8 dígitos)':'PIN';$('#aOk').textContent=nuevo?'Crear PIN y entrar':'Entrar';
+  $('#aMsg').textContent=nuevo?'Primer acceso. Después podrás registrar tu huella en Más → Ajustes → Mi acceso.':'';$('#aPin').value='';$('#aPin2').value='';
+  const ids=x.creds||[],bio=ids.length&&await bioOk();$('#aBio').hidden=!bio;
+  $('#aBio').onclick=async()=>{try{if(await bioGet(ids)){fails=0;fin(true)}}catch(e){toast('No se reconoció la huella. Usa tu PIN.')}};
+  $('#aCancel').onclick=()=>fin(false);d.oncancel=()=>fin(false);
+  $('#authF').onsubmit=async e=>{e.preventDefault();const v=$('#aPin').value.trim();if(Date.now()<lockUntil)return toast(`Demasiados intentos. Espera ${Math.ceil((lockUntil-Date.now())/1000)} s.`);
+    if(!/^\d{4,8}$/.test(v))return toast('El PIN debe tener de 4 a 8 dígitos');
+    if(nuevo){if(v!==$('#aPin2').value.trim())return toast('Los PIN no coinciden');x.pin=await mkPin(v);delete x.pinDemo;save();fin(true);return}
+    if(await okPin(x,v)){fails=0;fin(true)}else{fails++;$('#aPin').value='';if(fails>=5){lockUntil=Date.now()+30000;fails=0;toast('PIN incorrecto. Bloqueado 30 s.')}else toast(`PIN incorrecto (${fails} de 5)`)}};
+  d.showModal();if(bio)setTimeout(()=>$('#aBio').focus(),50);else setTimeout(()=>$('#aPin').focus(),50)})}
+$('#gSetup').onsubmit=async e=>{e.preventDefault();const n=$('#sNom').value.trim(),a=$('#sPin').value.trim(),b=$('#sPin2').value.trim();
+  if(!/^\d{4,8}$/.test(a))return toast('El PIN debe tener de 4 a 8 dígitos');if(a!==b)return toast('Los PIN no coinciden');
+  const o={nombre:n,pin:await mkPin(a),creds:[],creado:nowS()};
+  if(await bioOk()){try{o.creds.push(await bioCreate(n));toast('Huella registrada')}catch(err){toast('No se registró la huella; puedes hacerlo después en Ajustes')}}
+  S.owner=o;save();ownerOK=true;renderGate();if(!S.projects.length)wizStart();else login(gObra||S.projects[0].id,'owner')};
+function login(pid,uidp){S.cur=pid;S.users[pid]=uidp;const me=ME();S.rol=me.puesto;if(uidp==='owner')ownerOK=true;setSess(pid,uidp);navKey='hoy';save();document.body.classList.remove('gated');$('#gate').hidden=true;resetReg();
   matTab=can('reqAut')?'aut':can('oc')?'apr':'oc';renderAll();go('hoy');toast(`Hola, ${me.nombre}`);
   let seen=false;try{seen=!!localStorage.getItem('bit_tour_v4')}catch(e){}if(!seen)setTimeout(tourStart,400)}
-$('#userBtn').onclick=showGate;$('#swUser').onclick=showGate;
+$('#userBtn').onclick=showGate;$('#swUser').onclick=showGate;$('#logout2').onclick=showGate;
 $('#toProv').onclick=()=>go('prov');
-async function personDlg(x){const p=P();const r=await ask(x?'Editar persona':'Agregar persona al equipo','',[{k:'nombre',l:'Nombre',req:1,v:x?.nombre},{k:'puesto',l:'Puesto',opts:Object.values(ROLES),v:x?ROLES[x.puesto]:'Residente'},{k:'mail',l:'Correo (para avisos y correos de compras)',type:'email',v:x?.mail},{k:'tel',l:'Teléfono',type:'tel',v:x?.tel}],x?'Guardar':'Agregar');
-  if(!r)return;const pu=Object.keys(ROLES).find(k=>ROLES[k]===r.puesto);
-  if(x){Object.assign(x,{nombre:r.nombre,puesto:pu,mail:r.mail,tel:r.tel});log('Bitácora',`Actualizó a ${r.nombre} (${r.puesto})`)}else{p.equipo.push({id:uid(),nombre:r.nombre,puesto:pu,mail:r.mail,tel:r.tel});log('Bitácora',`Agregó a ${r.nombre} al equipo (${r.puesto})`)}
+const meRec=()=>{const me=ME();return me?.id==='owner'?S.owner:me};
+$('#myPin').onclick=async()=>{const x=meRec();if(!x)return;const r=await ask('Cambiar PIN','',[{k:'a',l:'PIN actual',type:'password',req:1},{k:'b',l:'PIN nuevo (4 a 8 dígitos)',type:'password',req:1},{k:'c',l:'Repite el PIN nuevo',type:'password',req:1}],'Cambiar');
+  if(!r)return;if(!await okPin(x,r.a))return toast('El PIN actual no es correcto');if(!/^\d{4,8}$/.test(r.b))return toast('El PIN debe tener de 4 a 8 dígitos');if(r.b!==r.c)return toast('Los PIN no coinciden');
+  x.pin=await mkPin(r.b);delete x.pinDemo;save();renderAll();toast('PIN actualizado')};
+$('#myBio').onclick=async()=>{const x=meRec();if(!x)return;if(!await bioOk())return toast('Este teléfono o navegador no permite registrar huella aquí');
+  try{const id=await bioCreate(x.nombre);x.creds=[...(x.creds||[]),id];save();renderAll();toast('Huella registrada en este teléfono')}catch(e){toast('No se registró la huella')}};
+async function personDlg(x,pre){const p=P();const r=await ask(x?'Editar persona':'Agregar al equipo','',[{k:'nombre',l:'Nombre',req:1,v:x?.nombre},{k:'puesto',l:'Cargo',opts:Object.values(PUESTOS).map(v=>v[0]),v:ROLES[x?.puesto||pre||'residente']},{k:'mail',l:'Correo (para avisos y correos de compras)',type:'email',v:x?.mail},{k:'tel',l:'Teléfono',type:'tel',v:x?.tel},...(x?[]:[{k:'pin',l:'PIN inicial (opcional; si lo dejas vacío, lo crea al entrar)',type:'password'}])],x?'Guardar':'Agregar');
+  if(!r)return;const pu=Object.keys(PUESTOS).find(k=>ROLES[k]===r.puesto);if(r.pin&&!/^\d{4,8}$/.test(r.pin))return toast('El PIN debe tener de 4 a 8 dígitos');
+  if(x){Object.assign(x,{nombre:r.nombre,puesto:pu,mail:r.mail,tel:r.tel});log('Bitácora',`Actualizó a ${r.nombre} (${r.puesto})`)}else{const n={id:uid(),nombre:r.nombre,puesto:pu,mail:r.mail,tel:r.tel};if(r.pin)n.pin=await mkPin(r.pin);p.equipo.push(n);log('Bitácora',`Agregó a ${r.nombre} al equipo (${r.puesto})`)}
   syncTeam(p);if(x&&x.id===S.users[S.cur])S.rol=x.puesto;save();renderAll()}
-$('#teamAdd').onclick=()=>{if(can('ajustes'))personDlg()};
+
 $('#team').onclick=async e=>{if(!can('ajustes'))return;const p=P(),d=e.target.dataset;
+  if(d.ta)personDlg(null,d.ta);
   if(d.te)personDlg(p.equipo.find(y=>y.id===d.te));
+  if(d.tr){const x=p.equipo.find(y=>y.id===d.tr);if(await ask(`¿Restablecer el acceso de ${x.nombre}?`,'Se borran su PIN y sus huellas. La próxima vez que entre creará un PIN nuevo.',[],'Restablecer')){delete x.pin;delete x.pinDemo;x.creds=[];log('Bitácora',`Restableció el acceso de ${x.nombre}`);save();renderAll();toast('Acceso restablecido')}}
   if(d.tq){const x=p.equipo.find(y=>y.id===d.tq);if(x.id===S.users[S.cur])return toast('No puedes quitarte a ti mismo');
     if(await ask(`¿Quitar a ${x.nombre}?`,'Sus registros se conservan con su nombre.',[],'Quitar')){p.equipo=p.equipo.filter(y=>y!==x);syncTeam(p);log('Bitácora',`Quitó a ${x.nombre} del equipo`);save();renderAll()}}};
 /* asistente de nueva obra */
@@ -1164,7 +1239,7 @@ function wizShow(){$$('#wizF [data-ws]').forEach(d=>d.hidden=+d.dataset.ws!==wS)
   $('#wBack').disabled=wS===1;$('#wNext').textContent=wS===4?'Crear obra':'Siguiente'}
 function wizStart(){$('#wizF').reset();$('#wIni').value=today();$('#wFr').value='General';$('#wLim').value=5000;
   $('#wTeam').innerHTML=['residente','auxiliar','maestro','gerente','compras','almacen','admin'].map(k=>wRow(k)).join('');wS=1;wizShow();$('#wiz').showModal();setTimeout(()=>$('#wNom').focus(),50)}
-$('#gNew').onclick=wizStart;$('#newProj').onclick=wizStart;
+$('#gNew').onclick=async()=>{if(!ownerOK&&!await authenticate('owner'))return;ownerOK=true;wizStart()};$('#newProj').onclick=()=>{if(S.rol==='owner')wizStart()};
 $('#wAddP').onclick=()=>{$('#wTeam').insertAdjacentHTML('beforeend',wRow('residente'));$('#wTeam').lastElementChild.querySelector('input').focus()};
 $('#wBack').onclick=()=>{if(wS>1){wS--;wizShow()}};$('#wCancel').onclick=()=>$('#wiz').close();
 $('#wizF').onsubmit=e=>{e.preventDefault();
@@ -1178,9 +1253,9 @@ $('#wizF').onsubmit=e=>{e.preventDefault();
     frentes:[...new Set($('#wFr').value.split('\n').map(x=>x.trim()).filter(Boolean))],cfg:{cierre:$('#wCie').value,limite:+$('#wLim').value||0}};
   if(!p.frentes.length)p.frentes=['General'];
   S.projects.push(p);fix(S);p.log.unshift({t:nowS(),por:'Sistema',tipo:'Bitácora',txt:`Alta de la obra con ${equipo.length} personas y ${p.frentes.length} frentes`,frente:''});
-  save();$('#wiz').close();gObra=p.id;showGate();gObra=p.id;renderGate();toast('Obra creada. Elige quién eres para entrar.')};
+  save();$('#wiz').close();login(p.id,'owner');toast('Obra creada. Ya puedes compartir el acceso con el equipo.')};
 
-$('#delProj').onclick=async()=>{const p=P();if(!p||!can('ajustes'))return;if(!await ask('¿Eliminar proyecto?',`Se borrará "${p.nombre}" con todos sus folios, fotos y datos de este dispositivo.`,[],'Eliminar'))return;
+$('#delProj').onclick=async()=>{const p=P();if(!p||S.rol!=='owner')return;if(!await ask('¿Eliminar proyecto?',`Se borrará "${p.nombre}" con todos sus folios, fotos y datos de este dispositivo.`,[],'Eliminar'))return;
   S.projects=S.projects.filter(x=>x!==p);delete S.users[p.id];S.cur=S.projects[0]?.id||null;save();showGate()};
 
 /* ================= libro ================= */
@@ -1274,12 +1349,12 @@ $('#bCopy').onclick=async()=>{if(!P())return;try{await navigator.clipboard.write
 $('#bBak').onclick=()=>saveFile(`respaldo_bitacora_${today()}.json`,new Blob([JSON.stringify(S)],{type:'application/json'}),'Respaldo guardado');
 $('#bImp').onclick=()=>$('#iBak').click();
 $('#iBak').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.projects))throw 0;
-  if(!await ask('¿Restaurar respaldo?','Reemplaza los datos actuales de este dispositivo.'))return;S=fix(d);save();renderAll();toast('Respaldo restaurado')}catch(err){toast('Archivo no válido')}e.target.value=''};
+  if(!await ask('¿Restaurar respaldo?','Reemplaza los datos actuales de este dispositivo. Tu acceso de administrador se conserva.'))return;const own=S.owner,us=S.users;S=fix(d);S.owner=own;S.users=us;save();renderAll();toast('Respaldo restaurado')}catch(err){toast('Archivo no válido')}e.target.value=''};
 
 /* ================= recorrido guiado ================= */
 const TOUR=[
  {t:'Bienvenido a la Bitácora de Obra',x:'Te muestro en 8 pasos cómo funciona. Puedes repetirlo desde Más → Ajustes.'},
- {s:'#userBtn',t:'Tu usuario',x:'Aquí ves quién eres. Tócalo para volver a la carátula y entrar como otra persona del equipo: cada puesto tiene su propio panel.'},
+ {s:'#userBtn',t:'Tu usuario',x:'Aquí ves con qué usuario entraste. Tócalo para cerrar sesión y volver a la carátula. Cada cargo tiene su propio panel.'},
  {s:'#attnCard',g:['hoy'],t:'Requiere atención',x:'Lo pendiente para tu papel: cierres por autorizar, compras por autorizar o comprar, órdenes atrasadas, bloqueos y rupturas de concreto.'},
  {s:'#fab',t:'Botón de acciones',x:'Aquí está todo lo que se captura: registro, foto, pedir o recibir material, salida de almacén, reportar problema, colado y asistencia.'},
  {s:'#folioCard',g:['bit','cap'],t:'Un folio por día',x:'Cada día es un folio numerado. El residente solicita el cierre y el gerente lo autoriza. Cerrado ya no se edita: el gerente lo reabre solo para notas aclaratorias.'},
@@ -1316,7 +1391,8 @@ addEventListener('online',net);addEventListener('offline',net);net();
 (async()=>{const d=await load();S=d&&Array.isArray(d.projects)?fix(d):seed();
   const old=S.projects.findIndex(p=>p.sample&&p.v!==4);if(old>=0){const n=seed().projects[0];if(S.cur===S.projects[old].id)S.cur=n.id;delete S.users[S.projects[old].id];S.projects[old]=n} /* ejemplo viejo → ejemplo nuevo */
   save();['#cFecha','#xA','#asFecha','#dFe','#paSem'].forEach(s=>$(s).value=today());
-  const me=ME();if(me){S.rol=me.puesto;matTab=can('reqAut')?'aut':can('oc')?'apr':'oc';renderAll();go('hoy')}else showGate()})();
+  const ss=getSess(),me=S.owner&&ss&&ss.pid===S.cur&&ss.u===S.users[S.cur]?ME():null;
+  if(me){S.rol=me.puesto;ownerOK=me.id==='owner';matTab=can('reqAut')?'aut':can('oc')?'apr':'oc';renderAll();go('hoy')}else showGate()})();
 }
 </script>
 </body>
