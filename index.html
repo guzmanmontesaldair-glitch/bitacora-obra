@@ -37,6 +37,14 @@ h1{font:800 clamp(21px,5vw,28px)/1.05 Archivo,sans-serif;margin:0}
 #viewBanner{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px}
 .cc{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}.cc summary{cursor:pointer;list-style:none}.cc summary::-webkit-details-marker{display:none}
 .cc .meter{height:10px}.cc .meter i{background:#c9a227}.cc .meter i.over{background:var(--red)}
+.adcta{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-inline-start:6px solid var(--y)}
+.adc{border:1px solid var(--line);border-radius:10px;margin-top:8px;overflow:hidden}.adc.on{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--y)}
+.adc>label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;padding:10px 12px;margin:0;cursor:pointer;font-weight:400}.adc>label input{width:22px;height:22px;margin:2px 0 0}
+.adb{padding:0 12px 12px}.adq{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center}.adq input[type=range]{width:100%;accent-color:#c9a227;height:32px}
+.adu{margin-top:4px}.adr{display:grid;grid-template-columns:52px minmax(0,1fr) 22px minmax(0,1fr);gap:6px;align-items:center;margin-top:8px}.adr>span{font-size:14px;color:var(--mut);text-align:center}.adr>span:first-child{text-align:start}
+.adtxt{background:light-dark(#f6f4ef,#262b31);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
+.adh{margin:16px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.adbar{position:sticky;bottom:-16px;background:var(--card);padding:12px 0 8px;margin-top:12px;border-top:1px solid var(--line)}
 .gt{display:grid;grid-template-columns:72px repeat(var(--n),minmax(30px,1fr));gap:2px;font:12px/1.15 'Archivo Narrow',sans-serif;overflow-x:auto;margin-top:8px}
 .gt>div{min-height:34px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .gt .gl{align-items:flex-start;text-align:start;padding-inline:4px;font-weight:700}.gt .gl small{font-weight:500;color:var(--mut)}
@@ -234,6 +242,7 @@ dialog::backdrop{background:#0008}
         <div id="fcMsg"></div>
         <div class="row" id="fcAct"></div>
       </div>
+      <div class="card adcta" data-can="reg" id="adCta" hidden><div><h2 style="margin:0">Avance del día</h2><p class="meta" style="margin:2px 0 0">Palomea los conceptos que se trabajaron, pon cuánto y en qué ejes. El texto se escribe solo.</p></div><button class="pri" id="adOpen">Capturar avance</button></div>
       <form id="fReg" class="card" data-can="reg">
         <h2 id="frTit">Nuevo registro</h2>
         <p class="note">La hora se toma sola al guardar. Para problemas usa <b>Reportar problema</b>.</p>
@@ -414,6 +423,9 @@ dialog::backdrop{background:#0008}
       <div class="card"><h2>Mi acceso</h2><div id="myAcc" class="meta"></div><div class="row"><button class="sm" id="myPin">Cambiar PIN</button><button class="sm" id="myBio">Registrar huella en este teléfono</button><button class="sm" id="logout2">Cerrar sesión</button></div></div>
       <div class="card"><h2>Equipo de obra</h2><p class="note">Quién participa en esta obra, por cargo. Cada persona entra desde la carátula con su PIN o su huella.</p><div id="team"></div></div>
       <div class="card" data-can="provs"><h2>Proveedores y precios</h2><div class="row"><button class="sm" id="toProv">Abrir proveedores y precios</button></div></div>
+      <div class="card"><h2>Ejes y niveles</h2><p class="note">Sirven para ubicar el avance: "planta baja, ejes A–C / 1–2". Separa con comas; niveles uno por renglón.</p>
+        <fieldset id="ejFs" style="border:0;padding:0;margin:0"><div class="grid"><div><label for="ejL">Ejes con letra</label><input id="ejL" placeholder="A, B, C"></div><div><label for="ejN">Ejes con número</label><input id="ejN" placeholder="1, 2, 3"></div></div>
+        <label for="ejV">Niveles</label><textarea id="ejV" style="min-height:90px"></textarea><div class="row"><button class="sm pri" id="ejSave" type="button">Guardar ejes y niveles</button></div></fieldset></div>
       <div class="card"><h2>Frentes de trabajo</h2><p class="note">Zonas de la obra para ordenar registros, fotos, compras y asuntos.</p><div id="frs"></div>
         <div class="row" data-can="ajustes"><input id="frNew" placeholder="Ej. Losa nivel 2" style="flex:1 1 180px"><button id="frAdd" class="sm">Agregar</button></div></div>
       <div class="card"><h2>Obras</h2><div id="projList"></div><div class="row" data-can="owner"><button class="sm" id="newProj">+ Nueva obra</button><button id="delProj" class="sm del">Eliminar esta obra</button></div></div>
@@ -440,11 +452,20 @@ dialog::backdrop{background:#0008}
     <div><label for="wUbic">Ubicación</label><input id="wUbic" placeholder="Ciudad, estado"></div><div><label for="wCli">Cliente (opcional)</label><input id="wCli"></div>
     <div><label for="wIni">Inicio de obra</label><input id="wIni" type="date"></div></div></div>
   <div data-ws="2" hidden><div id="wTeam"></div><button type="button" class="sm" id="wAddP" style="margin-top:8px">+ Persona</button></div>
-  <div data-ws="3" hidden><label for="wFr">Frentes de trabajo (uno por renglón)</label><textarea id="wFr" style="min-height:140px" placeholder="Cimentación&#10;Estructura nivel 1&#10;Fachada norte"></textarea></div>
+  <div data-ws="3" hidden><label for="wFr">Frentes de trabajo (uno por renglón)</label><textarea id="wFr" style="min-height:100px" placeholder="Cimentación&#10;Estructura nivel 1&#10;Fachada norte"></textarea>
+    <div class="grid"><div><label for="wEjL">Ejes con letra</label><input id="wEjL" placeholder="A, B, C, D"></div><div><label for="wEjN">Ejes con número</label><input id="wEjN" placeholder="1, 2, 3, 4"></div></div>
+    <label for="wNiv">Niveles (uno por renglón)</label><textarea id="wNiv" style="min-height:90px" placeholder="Cimentación&#10;Planta baja&#10;Nivel 1&#10;Azotea"></textarea></div>
   <div data-ws="4" hidden><label for="wCie">Cierre de folio por el residente</label><select id="wCie"><option value="solicitud">Solicita el cierre y el gerente lo autoriza</option><option value="directo">Cierra directamente</option></select>
     <label for="wLim">Compras que se autorizan sin el gerente, hasta (MXN)</label><input id="wLim" type="number" min="0" step="100" value="5000">
     <label for="wProv">Proveedores (opcional, uno por renglón: nombre, correo)</label><textarea id="wProv" placeholder="Materiales del Norte, ventas@ejemplo.com"></textarea></div>
   <div class="row"><button type="button" id="wBack">Atrás</button><span style="flex:1"></span><button type="button" id="wCancel">Cancelar</button><button type="submit" class="pri" id="wNext">Siguiente</button></div>
+</form></dialog>
+<dialog id="adDlg" style="width:min(640px,100vw);max-height:100dvh;padding:16px"><form id="adF" method="dialog">
+  <div class="fh"><h2 style="margin:0">Avance del día</h2><span class="fn" id="adFecha"></span></div>
+  <div class="grid" style="margin-top:6px"><div><label for="adFr">Frente</label><select id="adFr"></select></div><div><label for="adQ">Buscar concepto</label><input id="adQ" type="search" placeholder="Clave o palabra (ej. block)"></div></div>
+  <div id="adList"></div>
+  <div id="adRec" hidden><h3 style="margin:18px 0 2px">Maquinaria y cuadrillas de hoy</h3><p class="note" style="margin-top:0">Ya vienen calculadas con el precio unitario. Corrige solo si fue distinto: el total se reparte entre los conceptos.</p><div id="adRecL"></div></div>
+  <div class="row adbar"><button value="x" type="submit" formnovalidate>Cancelar</button><span style="flex:1"></span><button class="pri" type="button" id="adOk" disabled>Guardar</button></div>
 </form></dialog>
 <dialog id="wheel" aria-label="Accesos rápidos"><div class="wh" id="wh"></div></dialog>
 <dialog id="dlg"><form method="dialog">
@@ -600,7 +621,7 @@ function seed(){
   const provs=[{id:uid(),nombre:'Materiales del Norte',contacto:'Ventas',mail:'ventas@materialesdelnorte.ejemplo',tel:''},{id:uid(),nombre:'Concretos Regios',contacto:'Programación',mail:'pedidos@concretosregios.ejemplo',tel:''},{id:uid(),nombre:'Aceros Monterrey',contacto:'Mostrador',mail:'ventas@acerosmty.ejemplo',tel:''}];
   const oc=(num,pv,fecha,prom)=>({id:uid(),num,prov:pv.id,fecha,promesa:prom,cond:'Crédito 30 días',por:'Compras'});
   const O1=oc('OC-001',provs[0],addD(d,-4),y2),O2=oc('OC-002',provs[1],addD(d,-3),y),O3=oc('OC-003',provs[2],y,y),O4=oc('OC-004',provs[0],y,d);
-  const p={id:uid(),v:6,progIni:ini,progSem:8,nombre:'Casa habitación Lomas (ejemplo)',ubic:'Monterrey, N.L.',resid:res,sample:true,maestro:'Juan Pérez',maestroTel:'',
+  const p={id:uid(),v:7,progIni:ini,progSem:8,ejes:{let:['A','B','C','D'],num:['1','2','3','4'],niv:['Cimentación','Planta baja','Nivel 1','Azotea']},nombre:'Casa habitación Lomas (ejemplo)',ubic:'Monterrey, N.L.',resid:res,sample:true,maestro:'Juan Pérez',maestroTel:'',
    cfg:{cierre:'solicitud',limite:5000,tol:10},frentes:['Cimentación eje A-C','Planta baja','Losa nivel 1','Almacén'],
    cliente:'Familia Garza (ejemplo)',
    equipo:[{id:'u1',nombre:res,puesto:'residente',mail:'lnava@constructora.ejemplo',tel:'',pinDemo:1},{id:'u2',nombre:'Arq. Sofía Treviño',puesto:'auxiliar',mail:'',tel:'',pinDemo:1},{id:'u3',nombre:'Ing. Marco Salinas',puesto:'encargado',mail:'',tel:'',pinDemo:1},
@@ -665,7 +686,7 @@ function fix(s){if(!ROLES[s.rol])s.rol=s.rol==='oficina'?'gerente':'residente';s
  (s.projects||[]).forEach(p=>{
   p.entries||=[];p.mats||=[];p.colados||=[];p.equipos||=[];p.herr||=[];p.trab||=[];p.asis||={};p.destajos||=[];p.pagos||=[];p.maestro||='';p.maestroTel||='';
   p.salidas||=[];p.asuntos||=[];p.log||=[];p.frentes||=['General'];p.ocs||=[];p.precios||={};
-  p.cfg={cierre:p.cfg?.cierre||'solicitud',limite:p.cfg?.limite??5000,tol:p.cfg?.tol??10};p.conceptos||=[];p.just||={};p.conceptos.forEach(c=>{if(c.prog&&!Array.isArray(c.prog.sem))c.prog.sem=[]});
+  p.cfg={cierre:p.cfg?.cierre||'solicitud',limite:p.cfg?.limite??5000,tol:p.cfg?.tol??10};p.conceptos||=[];p.just||={};p.ejes||={let:[],num:[],niv:[]};p.conceptos.forEach(c=>{if(c.prog&&!Array.isArray(c.prog.sem))c.prog.sem=[]});
   if(!p.equipo){const c=p.contactos||{};p.equipo=[];const add=(n,pu,m='',t='')=>{if(n)p.equipo.push({id:uid(),nombre:n,puesto:pu,mail:m,tel:t})};
     String(p.resid||'Residente').split(',').forEach(n=>add(n.trim(),'residente'));add(p.maestro,'maestro','',p.maestroTel);
     add(c.gerente?.nombre||'Gerente de proyecto','gerente',c.gerente?.mail);add(c.compras?.nombre||'Compras','compras',c.compras?.mail);add(c.almacen?.nombre||'Almacén','almacen',c.almacen?.mail);add(c.admin?.nombre||'Administración','admin',c.admin?.mail)}
@@ -786,6 +807,70 @@ function cEval(p,c){const E=cEjec(p,c),rows=c.insumos.map(i=>({i,...insEval(p,c,
   const dev=rows.filter(r=>r.st==='exc'||r.st==='aho'),sinJ=dev.filter(r=>!p.just[c.id+'|'+r.i.id]);
   const impDev=rows.reduce((s,r)=>s+(r.real!=null&&r.st!=='sin'?(r.real-r.teo)*(r.i.pu||0):0),0);return{E,rows,dev,sinJ,impDev,over:E>c.cant+1e-9}}
 function avGlobal(p){const tot=p.conceptos.reduce((s,c)=>s+c.cant*c.pu,0),ej=p.conceptos.reduce((s,c)=>s+Math.min(cEjec(p,c),c.cant)*c.pu,0);return{tot,ej,pct:tot?ej/tot*100:0}}
+
+
+/* ================= AVANCE DEL DÍA (varios conceptos) ================= */
+const splitL=v=>[...new Set(String(v||'').split(/[,;\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean))];
+const corto=n=>String(n).replace(/\s*\([^)]*\)\s*$/,'').trim();
+const descC=d=>{d=String(d).split(/[;,]/)[0].trim();return d.length>72?d.slice(0,70)+'…':d};
+const rng=(a,b)=>!a&&!b?'':!b||a===b?(a||b):a+'–'+b;
+function ubicTxt(u){if(!u)return'';const l=rng(u.l1,u.l2),n=rng(u.n1,u.n2),e=[l,n].filter(Boolean).join(' / ');return[u.niv&&u.niv.charAt(0).toLowerCase()+u.niv.slice(1),e&&('eje'+(l&&n||/–/.test(e)?'s ':' ')+e)].filter(Boolean).join(', ')}
+let AD=null; /* {sel:{cid:{av,niv,l1,l2,n1,n2,nota}}, rec:{nom:{v,man}}} */
+const lastUbic=(p,cid)=>{const rs=allRegs(p).filter(r=>r.ubic&&(!cid||r.con===cid)).sort((a,b)=>(b.creado||'').localeCompare(a.creado||''));return rs[0]?.ubic};
+function adOpen(){const p=P(),t=today();if(!can('reg'))return noPerm();if(!p.conceptos.length)return toast('Esta obra aún no tiene catálogo de conceptos');
+  if(!writable(t)||F(t)?.estado==='reabierto')return toast(whyNot(t));AD={sel:{},rec:{}};$('#adQ').value='';$('#adFecha').textContent=fmtS(t);
+  $('#adFr').innerHTML=frOpts(lastUbic(p)?allRegs(p).at(-1)?.frente:p.frentes[0]);renderAd();$('#adDlg').showModal()}
+function adItem(p,c){const sel=AD.sel[c.id],E=cEjec(p,c),pend=Math.max(0,c.cant-E),on=!!sel;
+  return`<div class="adc${on?' on':''}" data-ac="${esc(c.id)}"><label><input type="checkbox" data-ack ${on?'checked':''}><span><strong>${esc(c.clave)}</strong> ${esc(descC(c.desc))}<span class="meta" style="display:block">Llevas ${qty(E)} de ${qty(c.cant)} ${esc(c.uni)} · faltan ${qty(pend)}${c.prog?.crit?' · ruta crítica':''}</span></span></label>${on?adBody(p,c,sel,E,pend):''}</div>`}
+function adBody(p,c,v,E,pend){const ej=p.ejes,mx=pend>0?pend:c.cant,st=Math.pow(10,Math.floor(Math.log10(Math.max(mx,1e-9)))-2),so=(a,x)=>`<option value="">—</option>`+a.map(o=>`<option${o===x?' selected':''}>${esc(o)}</option>`).join('');
+  return`<div class="adb"><label>Cantidad ejecutada hoy (${esc(c.uni)})</label><div class="adq"><input type="range" data-ar min="0" max="${+mx.toFixed(4)}" step="${st}" value="${Math.min(v.av||0,mx)}" aria-label="Deslizar cantidad"><input type="number" data-av step="any" min="0" inputmode="decimal" value="${v.av||''}" placeholder="0" aria-label="Cantidad en ${esc(c.uni)}"></div>
+   <div class="meta" data-am></div>
+   ${ej.niv.length||ej.let.length||ej.num.length?`<div class="adu">${ej.niv.length?`<div class="adr"><span>Nivel</span><select data-u="niv" style="grid-column:2/-1" aria-label="Nivel">${so(ej.niv,v.niv)}</select></div>`:''}
+     ${ej.let.length?`<div class="adr"><span>Ejes</span><select data-u="l1" aria-label="Del eje letra">${so(ej.let,v.l1)}</select><span>a</span><select data-u="l2" aria-label="Al eje letra">${so(ej.let,v.l2)}</select></div>`:''}
+     ${ej.num.length?`<div class="adr"><span>Entre</span><select data-u="n1" aria-label="Del eje número">${so(ej.num,v.n1)}</select><span>y</span><select data-u="n2" aria-label="Al eje número">${so(ej.num,v.n2)}</select></div>`:''}</div>`
+     :`<p class="note">Para ubicar por ejes, captúralos en Más → Ajustes → Ejes y niveles.</p>`}
+   <label for="adN-${esc(c.id)}">Algo que agregar (opcional)</label><input id="adN-${esc(c.id)}" data-an value="${esc(v.nota||'')}" placeholder="Ej. faltó block a media tarde">${micBtn('adN-'+c.id)}
+   <div class="adtxt" data-at></div></div>`}
+function adSeries(p){/* insumos de mano de obra y maquinaria de lo palomeado, agrupados por nombre */const G={};
+  Object.entries(AD.sel).forEach(([cid,v])=>{const c=CON(cid);if(!c||!(v.av>0))return;c.insumos.filter(i=>(i.tipo==='mo'||i.tipo==='eq')&&i.cant>0).forEach(i=>{const k=i.nom+'|'+i.uni,g=G[k]||={nom:i.nom,uni:i.uni,tipo:i.tipo,teo:0,parts:[]};const t=v.av*i.cant;g.teo+=t;g.parts.push({c,i,t})})});
+  Object.entries(G).forEach(([k,g])=>{const r=AD.rec[k];g.v=r?.man?r.v:+g.teo.toFixed(2);g.man=!!r?.man;g.parts.forEach(x=>x.v=g.teo?g.v*x.t/g.teo:g.v/g.parts.length)});return G}
+function adText(p,c,v,G){const E=cEjec(p,c),u=ubicTxt(v),us=Object.values(G).flatMap(g=>g.parts.filter(x=>x.c.id===c.id).map(x=>`${corto(g.nom)} ${qty(+x.v.toFixed(2))} ${g.uni}`));
+  return`${descC(c.desc)} (${c.clave}): ${qty(v.av||0)} ${c.uni}${u?' en '+u:''}. Acumulado ${qty(E+(+v.av||0))} de ${qty(c.cant)} ${c.uni} (${qty(c.cant?(E+(+v.av||0))/c.cant*100:0)}%).${us.length?' '+us.join(', ')+'.':''}${v.nota?' '+v.nota.charAt(0).toUpperCase()+v.nota.slice(1).replace(/[.\s]*$/,'.'):''}`}
+function adRefresh(){const p=P(),G=adSeries(p),n=Object.values(AD.sel).filter(v=>v.av>0).length;
+  $$('#adList .adc.on').forEach(el=>{const c=CON(el.dataset.ac),v=AD.sel[c.id],E=cEjec(p,c),to=E+(+v.av||0);
+    el.querySelector('[data-am]').innerHTML=`Quedaría en <b>${qty(to)}</b> de ${qty(c.cant)} ${esc(c.uni)} (${qty(c.cant?to/c.cant*100:0)}%)${to>c.cant+1e-9?' · <b style="color:var(--red)">rebasa el catálogo: revisa si es extraordinario</b>':''}`;
+    el.querySelector('[data-at]').textContent=v.av>0?adText(p,c,v,G):'Pon la cantidad para armar el texto.'});
+  const ks=Object.keys(G);$('#adRec').hidden=!ks.length;
+  $('#adRecL').innerHTML=ks.map(k=>{const g=G[k];return`<div class="mrow" style="grid-template-columns:minmax(0,1fr) 120px"><div><strong>${esc(corto(g.nom))}</strong><div class="meta">${g.parts.map(x=>`${esc(x.c.clave)} ${qty(+x.v.toFixed(2))}`).join(' · ')} ${esc(g.uni)}${g.man?' · corregido':` · calculado ${qty(+g.teo.toFixed(2))}`}</div></div><input type="number" step="any" min="0" inputmode="decimal" data-rk="${esc(k)}" value="${g.v}" aria-label="${esc(g.nom)} en ${esc(g.uni)}"></div>`}).join('');
+  $('#adOk').disabled=!n;$('#adOk').textContent=n?`Guardar ${n} concepto${n>1?'s':''}`:'Guardar'}
+function renderAd(){const p=P(),q=norm($('#adQ').value),m=c=>!q||norm(c.clave+' '+c.desc+' '+(c.partida||'')).includes(q),wk=progOn(p)?tocaSemana(p).map(x=>x.c):[];
+  const ids=new Set(wk.map(c=>c.id)),rest=p.conceptos.filter(c=>!ids.has(c.id)),parts=[...new Set(rest.map(c=>c.partida||'Sin partida'))];
+  const sel=p.conceptos.filter(c=>AD.sel[c.id]&&!ids.has(c.id)&&!m(c)); /* lo palomeado siempre visible */
+  $('#adList').innerHTML=(wk.filter(m).length?`<h3 class="adh">Esta semana según el programa</h3>${wk.filter(m).map(c=>adItem(p,c)).join('')}`:'')+
+    sel.map(c=>adItem(p,c)).join('')+parts.map(pt=>{const ls=rest.filter(c=>(c.partida||'Sin partida')===pt&&m(c));return ls.length?`<h3 class="adh">${esc(pt)}</h3>${ls.map(c=>adItem(p,c)).join('')}`:''}).join('')||'<div class="empty">Ningún concepto coincide.</div>';
+  adRefresh()}
+$('#adQ').oninput=()=>renderAd();
+$('#adOpen').onclick=adOpen;
+$('#adList').addEventListener('change',e=>{const el=e.target.closest('.adc');if(!el)return;const cid=el.dataset.ac;
+  if(e.target.matches('[data-ack]')){if(e.target.checked){const u=lastUbic(P(),cid)||lastUbic(P())||{};AD.sel[cid]={av:0,niv:u.niv||'',l1:u.l1||'',l2:u.l2||'',n1:u.n1||'',n2:u.n2||'',nota:''}}else delete AD.sel[cid];
+    el.outerHTML=adItem(P(),CON(cid));adRefresh();if(e.target.checked)setTimeout(()=>$(`.adc[data-ac="${CSS.escape(cid)}"] [data-av]`)?.focus(),30);return}
+  const k=e.target.dataset.u;if(k){AD.sel[cid][k]=e.target.value;adRefresh()}});
+$('#adList').addEventListener('input',e=>{const el=e.target.closest('.adc');if(!el||!AD.sel[el.dataset.ac])return;const v=AD.sel[el.dataset.ac];
+  if(e.target.matches('[data-ar]')){v.av=+e.target.value;el.querySelector('[data-av]').value=v.av||''}
+  else if(e.target.matches('[data-av]')){v.av=+e.target.value||0;const r=el.querySelector('[data-ar]');r.value=Math.min(v.av,+r.max)}
+  else if(e.target.matches('[data-an]'))v.nota=e.target.value.trim();adRefresh()});
+$('#adRecL').addEventListener('change',e=>{const k=e.target.dataset.rk;if(!k)return;AD.rec[k]={v:+e.target.value||0,man:e.target.value!==''};adRefresh()});
+$('#adDlg').addEventListener('close',()=>{stopMic();AD=null});
+$('#adOk').onclick=()=>{const p=P(),t=today();if(!can('reg'))return noPerm();if(!writable(t)||F(t)?.estado==='reabierto')return toast(whyNot(t));
+  const G=adSeries(p),ls=Object.entries(AD.sel).filter(([,v])=>v.av>0);if(!ls.length)return;const f=ensureF(t),fr=$('#adFr').value==='__new'?'':$('#adFr').value;
+  ls.forEach(([cid,v])=>{const c=CON(cid),uso={};Object.values(G).forEach(g=>g.parts.filter(x=>x.c.id===cid).forEach(x=>uso[x.i.id]=+x.v.toFixed(3)));
+    const txt=adText(p,c,v,G),tipo=TIPOS.some(x=>x[0]===c.partida)?c.partida:guess(c.desc),ubic={niv:v.niv,l1:v.l1,l2:v.l2,n1:v.n1,n2:v.n2};
+    const rr={id:uid(),hora:hhmm(),creado:nowS(),frente:fr,tipo,txt,fotos:[],con:cid,av:+v.av,uso,ubic,autor:quien(),cambios:[]};f.regs.push(rr);
+    c.insumos.filter(i=>i.tipo==='eq'&&i.eqId&&uso[i.id]>0).forEach(i=>{const q=p.equipos.find(x=>x.id===i.eqId);if(q)q.usos.push({id:uid(),fecha:t,horas:uso[i.id],litros:0,hora:nowS(),por:quien(),reg:rr.id})});
+    log('Bitácora',txt,fr);log('Avance',`${c.clave}: +${qty(v.av)} ${c.uni} (acumulado ${qty(cEjec(p,c))} de ${qty(c.cant)})`,fr)});
+  save();$('#adDlg').close();renderAll();toast(`${ls.length} concepto${ls.length>1?'s':''} en el folio #${f.num}`)};
+$('#ejSave').onclick=()=>{if(!can('ajustes'))return noPerm();const p=P();p.ejes={let:splitL($('#ejL').value),num:splitL($('#ejN').value),niv:[...new Set($('#ejV').value.split('\n').map(x=>x.trim()).filter(Boolean))]};
+  log('Bitácora',`Ejes: ${p.ejes.let.join(',')||'—'} / ${p.ejes.num.join(',')||'—'} · niveles: ${p.ejes.niv.join(', ')||'—'}`);save();renderAll();toast('Ejes y niveles guardados')};
 
 /* ================= PROGRAMA DE OBRA (ruta crítica) ================= */
 const progOn=p=>!!(p.progIni&&p.conceptos.some(c=>c.prog?.sem?.some(x=>+x>0)));
@@ -961,6 +1046,7 @@ function renderBit(){const p=P(),t=today(),e=F(t),n=e?e.num:Math.max(0,...p.entr
   $('#fReg').hidden=!open;
   $('#frTit').textContent=editReg?'Editar registro':'Nuevo registro';
   if($('#rFrente').dataset.k!==p.frentes.join('|')){const v=$('#rFrente').value;$('#rFrente').innerHTML=frOpts(v,true);$('#rFrente').dataset.k=p.frentes.join('|')}
+  $('#adCta').hidden=!p.conceptos.length;
   const ck=p.conceptos.map(c=>c.id+c.clave).join('|');if($('#rCon').dataset.k!==ck){const v=$('#rCon').value;$('#rCon').innerHTML=conOpts(v);$('#rCon').dataset.k=ck}
   const rs=e?[...e.regs].sort((a,b)=>b.creado.localeCompare(a.creado)):[];
   $('#regs').innerHTML=rs.length||e?.notas.length?rs.map(r=>regRow(r,open&&can('reg')&&r.autor===quien())).join('')+(e.notas||[]).map(notaRow).join('')
@@ -1106,7 +1192,7 @@ function renderHist(){const p=P();$('#hF').innerHTML=['',...HT].map(t=>`<button 
   const ls=p.log.filter(l=>!histF||l.tipo===histF).slice(0,300);
   $('#hist').innerHTML=ls.length?ls.map(histRow).join('')+(p.log.length>300&&!histF?'<p class="note">Se muestran los 300 más recientes.</p>':''):'<div class="empty">Sin movimientos.</div>'}
 const CTS=[['gerente','Gerente de proyecto'],['compras','Compras'],['almacen','Almacén'],['admin','Administración']];
-function renderAj(){const p=P();$('#ajFs').disabled=!can('ajustes');
+function renderAj(){const p=P();$('#ajFs').disabled=!can('ajustes');$('#ejFs').disabled=!can('ajustes');if(document.activeElement?.closest('#ejFs')==null){$('#ejL').value=p.ejes.let.join(', ');$('#ejN').value=p.ejes.num.join(', ');$('#ejV').value=p.ejes.niv.join('\n')}
   if(!$('#fAj').contains(document.activeElement)){$('#ajNom').value=p.nombre;$('#ajUbic').value=p.ubic||'';$('#ajCli').value=p.cliente||'';$('#ajCie').value=p.cfg.cierre;$('#ajLim').value=p.cfg.limite;$('#ajTol').value=p.cfg.tol}
   const PL={residente:'Residentes',auxiliar:'Auxiliares de residente',encargado:'Encargados de obra',maestro:'Maestros de obra',gerente:'Gerentes de proyecto',compras:'Compras',almacen:'Almacén',admin:'Administración'};
   $('#team').innerHTML=Object.keys(PUESTOS).map(k=>{const ls=p.equipo.filter(x=>x.puesto===k);return`<div class="tgrp"><div class="fh"><span class="lbl">${PL[k]} (${ls.length})</span><button class="sm" data-can="ajustes" data-ta="${k}">+ Agregar</button></div>
@@ -1321,6 +1407,7 @@ $('#attn').onclick=e=>{if(e.target.closest('[data-act]'))return;const row=e.targ
 const stats={};$('#stats').onclick=e=>{const b=e.target.closest('[data-si]');if(b)go(...stats.list[+b.dataset.si][2])};
 $('#toHist').onclick=()=>go('mas','hist');
 function quick(k){const p=P();if(!p)return;
+  if(k==='avd'){go('bit','cap');adOpen();return}
   if(k==='reg'){go('bit','cap');setTimeout(()=>$('#rTxt').focus(),200)}
   if(k==='foto'){go('bit','cap');$('#rFotos').click()}
   if(k==='mat'){go('mat','req');setTimeout(()=>{$('#fMat').scrollIntoView();$('#mSel').focus()},200)}
@@ -1331,7 +1418,7 @@ function quick(k){const p=P();if(!p)return;
   if(k==='asis')go('obra','cu');
   if(k==='oc')go('mat','req','apr');
   if(k==='aut')go('mat','req','aut')}
-const WH=[['reg','Registro','reg','<path d="M4 20h16M6 16l10-10 3 3-10 10H6z"/>'],['foto','Foto','reg','<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>'],['mat','Pedir material','reqCrear','<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>'],
+const WH=[['avd','Avance del día','reg','<path d="M3 20h18M6 16v-4M11 16V8M16 16v-6M20 4l-4 4-3-3-5 5"/>'],['reg','Registro','reg','<path d="M4 20h16M6 16l10-10 3 3-10 10H6z"/>'],['foto','Foto','reg','<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>'],['mat','Pedir material','reqCrear','<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>'],
  ['ent','Recibir material','recibir','<path d="M3 12h13M11 6l6 6-6 6M21 4v16"/>'],['sal','Salida de almacén','salida','<path d="M21 12H8M13 6l-6 6 6 6M3 4v16"/>'],['asu','Reportar problema','*','<path d="M5 21V4h11l-2 4 2 4H5"/>'],
  ['col','Colado','obra','<path d="M7 3h10v4l-2 2v10a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V9L7 7z"/>'],['asis','Asistencia','cuadrilla','<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 11l2 2 4-4"/>'],
  ['aut','Autorizar compras','reqAut','<path d="M4 12l5 5L20 6"/>'],['oc','Orden de compra','oc','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>']];
@@ -1469,7 +1556,7 @@ const puOpts=sel=>Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${k===
 const wRow=(pu,n='')=>`<div class="wrow"><input data-wn placeholder="Nombre" value="${esc(n)}" aria-label="Nombre"><select data-wp aria-label="Puesto">${puOpts(pu)}</select><input data-wm type="email" placeholder="Correo (opcional)" aria-label="Correo"></div>`;
 function wizShow(){$$('#wizF [data-ws]').forEach(d=>d.hidden=+d.dataset.ws!==wS);$('#wStep').textContent=`Paso ${wS} de 4`;$('#wTit').textContent=WT[wS-1][0];$('#wHelp').textContent=WT[wS-1][1];
   $('#wBack').disabled=wS===1;$('#wNext').textContent=wS===4?'Crear obra':'Siguiente'}
-function wizStart(){$('#wizF').reset();$('#wIni').value=today();$('#wFr').value='General';$('#wLim').value=5000;
+function wizStart(){$('#wizF').reset();$('#wIni').value=today();$('#wFr').value='General';$('#wNiv').value='Cimentación\nPlanta baja\nNivel 1\nAzotea';$('#wLim').value=5000;
   $('#wTeam').innerHTML=['residente','auxiliar','maestro','gerente','compras','almacen','admin'].map(k=>wRow(k)).join('');wS=1;wizShow();$('#wiz').showModal();setTimeout(()=>$('#wNom').focus(),50)}
 $('#gNew').onclick=async()=>{if(!ownerOK&&!await authenticate('owner'))return;ownerOK=true;wizStart()};$('#newProj').onclick=()=>{if(S.rol==='owner')wizStart()};
 $('#wAddP').onclick=()=>{$('#wTeam').insertAdjacentHTML('beforeend',wRow('residente'));$('#wTeam').lastElementChild.querySelector('input').focus()};
@@ -1482,6 +1569,7 @@ $('#wizF').onsubmit=e=>{e.preventDefault();
   const equipo=$$('#wTeam .wrow').map(r=>({id:uid(),nombre:r.querySelector('[data-wn]').value.trim(),puesto:r.querySelector('[data-wp]').value,mail:r.querySelector('[data-wm]').value.trim(),tel:''})).filter(x=>x.nombre);
   const provs=$('#wProv').value.split('\n').map(l=>l.split(',')).filter(a=>a[0].trim()).map(a=>({id:uid(),nombre:a[0].trim(),contacto:'',mail:(a[1]||'').trim(),tel:''}));
   const p={id:uid(),nombre:$('#wNom').value.trim(),ubic:$('#wUbic').value.trim(),cliente:$('#wCli').value.trim(),inicio:$('#wIni').value,equipo,provs,
+    ejes:{let:splitL($('#wEjL').value),num:splitL($('#wEjN').value),niv:[...new Set($('#wNiv').value.split('\n').map(x=>x.trim()).filter(Boolean))]},
     frentes:[...new Set($('#wFr').value.split('\n').map(x=>x.trim()).filter(Boolean))],cfg:{cierre:$('#wCie').value,limite:+$('#wLim').value||0,tol:10}};
   if(!p.frentes.length)p.frentes=['General'];
   S.projects.push(p);fix(S);p.log.unshift({t:nowS(),por:'Sistema',tipo:'Bitácora',txt:`Alta de la obra con ${equipo.length} personas y ${p.frentes.length} frentes`,frente:''});
@@ -1622,7 +1710,7 @@ addEventListener('online',net);addEventListener('offline',net);net();
 
 /* ================= inicio ================= */
 (async()=>{const d=await load();S=d&&Array.isArray(d.projects)?fix(d):seed();
-  const old=S.projects.findIndex(p=>p.sample&&p.v!==6);if(old>=0){const n=seed().projects[0];if(S.cur===S.projects[old].id)S.cur=n.id;delete S.users[S.projects[old].id];S.projects[old]=n} /* ejemplo viejo → ejemplo nuevo */
+  const old=S.projects.findIndex(p=>p.sample&&p.v!==7);if(old>=0){const n=seed().projects[0];if(S.cur===S.projects[old].id)S.cur=n.id;delete S.users[S.projects[old].id];S.projects[old]=n} /* ejemplo viejo → ejemplo nuevo */
   save();['#cFecha','#xA','#asFecha','#dFe','#paSem'].forEach(s=>$(s).value=today());
   const ss=getSess(),me=S.owner&&ss&&ss.pid===S.cur&&ss.u===S.users[S.cur]?ME():null;
   if(me){S.rol=me.puesto;ownerOK=me.id==='owner';matTab=can('reqAut')?'aut':can('oc')?'apr':'oc';renderAll();go('hoy')}else showGate()})();

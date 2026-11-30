@@ -1,6 +1,6 @@
 // Bitácora de Obra — funciona sin internet.
 // Al publicar una versión nueva, cambia VERSION para que los teléfonos la descarguen.
-const VERSION = 'bitacora-v8';
+const VERSION = 'bitacora-v9';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'lib/jspdf.umd.min.js', 'lib/xlsx.mini.min.js',
   'fonts/archivo-latin-400-normal.woff2', 'fonts/archivo-latin-600-normal.woff2', 'fonts/archivo-latin-800-normal.woff2',
