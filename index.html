@@ -829,8 +829,11 @@ function adBody(p,c,v,E,pend){const ej=p.ejes,mx=pend>0?pend:c.cant,st=Math.pow(
      ${ej.let.length?`<div class="adr"><span>Ejes</span><select data-u="l1" aria-label="Del eje letra">${so(ej.let,v.l1)}</select><span>a</span><select data-u="l2" aria-label="Al eje letra">${so(ej.let,v.l2)}</select></div>`:''}
      ${ej.num.length?`<div class="adr"><span>Entre</span><select data-u="n1" aria-label="Del eje número">${so(ej.num,v.n1)}</select><span>y</span><select data-u="n2" aria-label="Al eje número">${so(ej.num,v.n2)}</select></div>`:''}</div>`
      :`<p class="note">Para ubicar por ejes, captúralos en Más → Ajustes → Ejes y niveles.</p>`}
+   <div class="row" style="margin-top:10px;align-items:center"><label class="btnlink" style="margin:0;cursor:pointer"><input type="file" data-af accept="image/*" capture="environment" multiple hidden>📷 Agregar foto</label><span class="meta">Se les imprime fecha, hora y obra</span></div>
+   <div class="prev" data-ap>${adPrev(v)}</div>
    <label for="adN-${esc(c.id)}">Algo que agregar (opcional)</label><input id="adN-${esc(c.id)}" data-an value="${esc(v.nota||'')}" placeholder="Ej. faltó block a media tarde">${micBtn('adN-'+c.id)}
    <div class="adtxt" data-at></div></div>`}
+const adPrev=v=>(v.fotos||[]).map((f,i)=>`<div><img src="${esc(f)}" alt=""><button type="button" data-afx="${i}" aria-label="Quitar foto">✕</button></div>`).join('');
 function adSeries(p){/* insumos de mano de obra y maquinaria de lo palomeado, agrupados por nombre */const G={};
   Object.entries(AD.sel).forEach(([cid,v])=>{const c=CON(cid);if(!c||!(v.av>0))return;c.insumos.filter(i=>(i.tipo==='mo'||i.tipo==='eq')&&i.cant>0).forEach(i=>{const k=i.nom+'|'+i.uni,g=G[k]||={nom:i.nom,uni:i.uni,tipo:i.tipo,teo:0,parts:[]};const t=v.av*i.cant;g.teo+=t;g.parts.push({c,i,t})})});
   Object.entries(G).forEach(([k,g])=>{const r=AD.rec[k];g.v=r?.man?r.v:+g.teo.toFixed(2);g.man=!!r?.man;g.parts.forEach(x=>x.v=g.teo?g.v*x.t/g.teo:g.v/g.parts.length)});return G}
@@ -852,20 +855,22 @@ function renderAd(){const p=P(),q=norm($('#adQ').value),m=c=>!q||norm(c.clave+' 
 $('#adQ').oninput=()=>renderAd();
 $('#adOpen').onclick=adOpen;
 $('#adList').addEventListener('change',e=>{const el=e.target.closest('.adc');if(!el)return;const cid=el.dataset.ac;
-  if(e.target.matches('[data-ack]')){if(e.target.checked){const u=lastUbic(P(),cid)||lastUbic(P())||{};AD.sel[cid]={av:0,niv:u.niv||'',l1:u.l1||'',l2:u.l2||'',n1:u.n1||'',n2:u.n2||'',nota:''}}else delete AD.sel[cid];
+  if(e.target.matches('[data-af]')){const v=AD.sel[cid],fs=[...e.target.files];e.target.value='';shrinkAll(fs).then(a=>{v.fotos=[...(v.fotos||[]),...a];el.querySelector('[data-ap]').innerHTML=adPrev(v);toast(a.length>1?a.length+' fotos listas':'Foto lista')});return}
+  if(e.target.matches('[data-ack]')){if(e.target.checked){const u=lastUbic(P(),cid)||lastUbic(P())||{};AD.sel[cid]={fotos:[],av:0,niv:u.niv||'',l1:u.l1||'',l2:u.l2||'',n1:u.n1||'',n2:u.n2||'',nota:''}}else delete AD.sel[cid];
     el.outerHTML=adItem(P(),CON(cid));adRefresh();if(e.target.checked)setTimeout(()=>$(`.adc[data-ac="${CSS.escape(cid)}"] [data-av]`)?.focus(),30);return}
   const k=e.target.dataset.u;if(k){AD.sel[cid][k]=e.target.value;adRefresh()}});
 $('#adList').addEventListener('input',e=>{const el=e.target.closest('.adc');if(!el||!AD.sel[el.dataset.ac])return;const v=AD.sel[el.dataset.ac];
   if(e.target.matches('[data-ar]')){v.av=+e.target.value;el.querySelector('[data-av]').value=v.av||''}
   else if(e.target.matches('[data-av]')){v.av=+e.target.value||0;const r=el.querySelector('[data-ar]');r.value=Math.min(v.av,+r.max)}
   else if(e.target.matches('[data-an]'))v.nota=e.target.value.trim();adRefresh()});
+$('#adList').addEventListener('click',e=>{const i=e.target.dataset.afx;if(i==null)return;const el=e.target.closest('.adc'),v=AD.sel[el.dataset.ac];v.fotos.splice(+i,1);el.querySelector('[data-ap]').innerHTML=adPrev(v)});
 $('#adRecL').addEventListener('change',e=>{const k=e.target.dataset.rk;if(!k)return;AD.rec[k]={v:+e.target.value||0,man:e.target.value!==''};adRefresh()});
 $('#adDlg').addEventListener('close',()=>{stopMic();AD=null});
 $('#adOk').onclick=()=>{const p=P(),t=today();if(!can('reg'))return noPerm();if(!writable(t)||F(t)?.estado==='reabierto')return toast(whyNot(t));
   const G=adSeries(p),ls=Object.entries(AD.sel).filter(([,v])=>v.av>0);if(!ls.length)return;const f=ensureF(t),fr=$('#adFr').value==='__new'?'':$('#adFr').value;
   ls.forEach(([cid,v])=>{const c=CON(cid),uso={};Object.values(G).forEach(g=>g.parts.filter(x=>x.c.id===cid).forEach(x=>uso[x.i.id]=+x.v.toFixed(3)));
     const txt=adText(p,c,v,G),tipo=TIPOS.some(x=>x[0]===c.partida)?c.partida:guess(c.desc),ubic={niv:v.niv,l1:v.l1,l2:v.l2,n1:v.n1,n2:v.n2};
-    const rr={id:uid(),hora:hhmm(),creado:nowS(),frente:fr,tipo,txt,fotos:[],con:cid,av:+v.av,uso,ubic,autor:quien(),cambios:[]};f.regs.push(rr);
+    const rr={id:uid(),hora:hhmm(),creado:nowS(),frente:fr,tipo,txt,fotos:[...(v.fotos||[])],con:cid,av:+v.av,uso,ubic,autor:quien(),cambios:[]};f.regs.push(rr);
     c.insumos.filter(i=>i.tipo==='eq'&&i.eqId&&uso[i.id]>0).forEach(i=>{const q=p.equipos.find(x=>x.id===i.eqId);if(q)q.usos.push({id:uid(),fecha:t,horas:uso[i.id],litros:0,hora:nowS(),por:quien(),reg:rr.id})});
     log('Bitácora',txt,fr);log('Avance',`${c.clave}: +${qty(v.av)} ${c.uni} (acumulado ${qty(cEjec(p,c))} de ${qty(c.cant)})`,fr)});
   save();$('#adDlg').close();renderAll();toast(`${ls.length} concepto${ls.length>1?'s':''} en el folio #${f.num}`)};
